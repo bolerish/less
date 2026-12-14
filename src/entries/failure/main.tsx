@@ -6,7 +6,7 @@ import logo from "~assets/logo.png";
 import { getPanelMessage } from "~features/record/management-messages";
 import "~shared/styles/preferred-theme";
 import * as stylex from "@stylexjs/stylex";
-import { typo } from "@bolerish/tokens/semantic.stylex";
+import { spacingVars, typo } from "@bolerish/tokens/semantic.stylex";
 
 const params = new URLSearchParams(location.search);
 const reason = params.get("reason");
@@ -63,13 +63,18 @@ const styles = stylex.create({
   root: { width: 320 },
   body: {
     boxSizing: "border-box",
-    padding: 20,
+    padding: spacingVars.space5,
     fontSize: typo.fontSizeSm,
     lineHeight: typo.lineHeightNormal,
   },
-  header: { display: "flex", alignItems: "center", gap: 10 },
+  header: { display: "flex", alignItems: "center", gap: spacingVars.space2 },
   title: { margin: 0, fontSize: typo.fontSizeMd, fontWeight: typo.fontWeightSemibold },
-  message: { margin: "16px 0 0", overflowWrap: "anywhere" },
+  message: {
+    marginBlockStart: spacingVars.space4,
+    marginBlockEnd: 0,
+    marginInline: 0,
+    overflowWrap: "anywhere",
+  },
 });
 for (const [selector, style] of [
   ["html", styles.root],

@@ -1,3 +1,4 @@
+import { mountToolbarStatus } from "./toolbar-status";
 import { isMotionReduced } from "~shared/motion/preference";
 import { getLanguage, subscribeLocale } from "~shared/locale/preference";
 import type { PanelMessage } from "~features/record/management-messages";
@@ -17,6 +18,7 @@ import { getPaintedRect } from "~shared/lib/painted-rect";
 export const HIGHLIGHT_ATTR = "data-less-highlight";
 export const STATUS_BAR_ATTR = "data-less-ui";
 
+let toolbarStatus: ReturnType<typeof mountToolbarStatus> | undefined;
 let unsubscribeLocale: (() => void) | undefined;
 let disposeHighlightTheme: (() => void) | undefined;
 let disposeToolbarTheme: (() => void) | undefined;
@@ -42,8 +44,10 @@ export function mountSelectionUI(onClose: () => void, onUndo: () => void): void 
   _statusRestoreEl = restoreEl;
   document.documentElement.appendChild(_statusBarEl);
   const syncLanguage = () => {
+    toolbarStatus?.render();
     wrapper.lang = getLanguage();
     infoEl.title = message("panel_selection_keys");
+    infoEl.previousElementSibling?.setAttribute("title", message("panel_selection_keys"));
     closeBtn.setAttribute("aria-label", message("panel_selection_close"));
     restoreEl.setAttribute("aria-label", message("panel_selection_undo"));
     const error = statusError;
@@ -55,6 +59,8 @@ export function mountSelectionUI(onClose: () => void, onUndo: () => void): void 
 }
 
 export function unmountSelectionUI(): void {
+  toolbarStatus?.unmount();
+  toolbarStatus = undefined;
   disposeHighlightTheme?.();
   const toolbar = _statusBarEl;
   const disposeTheme = disposeToolbarTheme;
@@ -109,6 +115,7 @@ export function updateStatusBarContent(count: number, hasUndo: boolean): void {
   statusError = null;
   if (_statusInfoEl) {
     _statusInfoEl.removeAttribute("role");
+    _statusInfoEl.hidden = count === 0;
     _statusInfoEl.textContent =
       count > 0
         ? message(
@@ -127,6 +134,7 @@ export function updateStatusBarContent(count: number, hasUndo: boolean): void {
 export function updateStatusBarError(key: PanelMessage): void {
   statusError = key;
   if (!_statusInfoEl) return;
+  _statusInfoEl.hidden = false;
   _statusInfoEl.setAttribute("role", "alert");
   _statusInfoEl.textContent = message(key);
 }
@@ -180,6 +188,10 @@ function buildStatusBar(
   const infoEl = document.createElement("span");
   infoEl.textContent = message("panel_selection_prompt");
   infoEl.title = message("panel_selection_keys");
+  const status = document.createElement("span");
+  toolbarStatus = mountToolbarStatus(status);
+  toolbarStatus.render();
+  mainPill.appendChild(status);
   mainPill.appendChild(infoEl);
 
   mainPill.appendChild(createSeparator());

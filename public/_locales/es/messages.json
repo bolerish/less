@@ -165,6 +165,7 @@
     "message": "Novedades · Sin leer"
   },
   "panel_current": { "message": "Actual" },
+  "panel_selection_wider": { "message": "ampliar selección" },
   "panel_latest": {
     "message": "Más reciente"
   },
@@ -175,7 +176,7 @@
     "message": "Historial de actualizaciones $1 · Sin leer"
   },
   "panel_selection_prompt": {
-    "message": "Seleccionando · Shift: ampliar"
+    "message": "Seleccionando"
   },
   "panel_selection_keys": {
     "message": "Shift: ampliar · ↑: ampliar selección · ↓: selección anterior · Enter: ocultar"

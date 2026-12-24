@@ -2602,6 +2602,7 @@ try {
             const style = getComputedStyle(element, pseudo);
             return {
               outline: style.outlineStyle,
+              outlineColor: style.outlineColor,
               outlineWidth: style.outlineWidth,
               borders: [
                 [style.borderTopWidth, style.borderTopStyle, style.borderTopColor],
@@ -2625,7 +2626,10 @@ try {
     if (!state.includes("selected"))
       assert.equal(paint.inner, "rgba(0, 0, 0, 0)", `${state}: official ghost background`);
     for (const layer of paint.layers) {
-      assert.equal(layer.outline, "none", `${state}: no row/button/pseudo outline`);
+      assert(
+        layer.outline === "none" || layer.outlineColor === "rgba(0, 0, 0, 0)",
+        `${state}: no visible row/button/pseudo outline`,
+      );
       if (!state.includes("selected"))
         for (const [width, style, color] of layer.borders)
           assert(
@@ -2758,6 +2762,15 @@ try {
       });
       await site.keyboard.press("Tab");
       await site.keyboard.press("Shift+Tab");
+      await waitFor(
+        () =>
+          panel((d) =>
+            (d.getRootNode() as ShadowRoot)
+              .activeElement!.getAnimations()
+              .every((animation) => animation.playState !== "running"),
+          ),
+        "focus ring finishes fading in",
+      );
       const focus = await panel((d) => {
         const e = (d.getRootNode() as ShadowRoot).activeElement!,
           s = getComputedStyle(e);

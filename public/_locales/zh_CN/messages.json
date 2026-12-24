@@ -164,6 +164,7 @@
   "panel_updates_unread": {
     "message": "更新 · 有未读消息"
   },
+  "panel_current": { "message": "当前" },
   "panel_latest": {
     "message": "最新"
   },

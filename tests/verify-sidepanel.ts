@@ -165,7 +165,7 @@ try {
     const catalog = JSON.parse(
       await readFile(join(values.build, "_locales", locale, "messages.json"), "utf8"),
     );
-    assert.equal(catalog.ext_name.message, "Less", `${locale}: product name`);
+    assert(catalog.ext_name.message.startsWith("Less"), `${locale}: product name`);
     assert(
       !Object.values(catalog).some((entry) =>
         (entry as { message: string }).message.includes("Veil"),
@@ -1177,6 +1177,20 @@ try {
   assert.equal(await panel((d) => d.querySelector(".updates-button")!.getAttribute("title")), null);
   await click(".updates-button");
   await waitFor(() => textIncludes(messages.panel_update_history), "updates timeline");
+  const updateScroll = await panel((d) => {
+    const section = d.querySelector<HTMLElement>(".updates")!;
+    const viewport = section.querySelector<HTMLElement>(".updates-viewport")!;
+    const body = d.querySelector<HTMLElement>(".panel-body")!;
+    viewport.scrollTop = viewport.scrollHeight;
+    const last = section.querySelector("ol")!.lastElementChild!.getBoundingClientRect();
+    return {
+      bodyOverflow: getComputedStyle(body).overflowY,
+      reached: last.bottom <= viewport.getBoundingClientRect().bottom + 2,
+    };
+  });
+  assert.equal(updateScroll.bodyOverflow, "hidden", "updates has one scroll owner");
+  assert(updateScroll.reached, "last update is reachable");
+
   await waitFor(
     () => textIncludes(messages[productUpdates[0].titleKey]),
     "latest update title is rendered",

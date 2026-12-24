@@ -125,3 +125,18 @@ pnpm verify:settings --chromium "/path/to/Google Chrome" --firefox-build dist/fi
 This check covers saved choices, page changes, isolated toolbar/feedback surfaces,
 five languages, keyboard focus, contrast, 320/375px and 200% browser zoom.
 Firefox coverage is an API fixture; it does not establish Firefox runtime behavior.
+
+## Release
+
+1. Set the version in `package.json` and add its entry to
+   `src/features/updates/releases.ts` with messages in all five languages.
+2. Merge into `main`. Run the Release workflow manually to build and check store
+   credentials without uploading.
+3. Push the matching `v<version>` tag on `main`. The workflow creates the GitHub
+   release and submits to each store whose extension ID secret is set. Store
+   review still happens after submission.
+
+Chrome secrets: `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`,
+`CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`.
+Firefox secrets: `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`,
+`FIREFOX_JWT_SECRET`.

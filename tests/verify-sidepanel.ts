@@ -3118,7 +3118,10 @@ try {
       siblingSession,
     );
     return (
-      toolbar.text === spanish.panel_selection_prompt.message &&
+      toolbar.text ===
+        spanish.panel_selection_prompt.message +
+          " Shift " +
+          spanish.panel_selection_wider.message &&
       toolbar.keys === spanish.panel_selection_keys.message &&
       toolbar.close === spanish.panel_selection_close.message
     );
@@ -3159,7 +3162,10 @@ try {
         const r = info.getBoundingClientRect();
         return { text: info.textContent, title: info.title, left: r.left, right: r.right };
       });
-      assert.equal(instruction.text, catalog.panel_selection_prompt.message);
+      assert.equal(
+        instruction.text,
+        catalog.panel_selection_prompt.message + " Shift " + catalog.panel_selection_wider.message,
+      );
       assert.equal(instruction.title, catalog.panel_selection_keys.message);
       assert(
         instruction.left >= 0 && instruction.right <= width,

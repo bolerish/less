@@ -165,6 +165,7 @@
     "message": "更新 · 有未读消息"
   },
   "panel_current": { "message": "当前" },
+  "panel_selection_wider": { "message": "扩大选择范围" },
   "panel_latest": {
     "message": "最新"
   },
@@ -175,7 +176,7 @@
     "message": "更新记录 $1 · 未读"
   },
   "panel_selection_prompt": {
-    "message": "选择中 · Shift 扩大范围"
+    "message": "选择中"
   },
   "panel_selection_keys": {
     "message": "Shift：扩大范围 · ↑：扩大选择 · ↓：上次选择 · Enter：隐藏"

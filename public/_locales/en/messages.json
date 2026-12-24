@@ -165,6 +165,7 @@
     "message": "Updates · Unread"
   },
   "panel_current": { "message": "Current" },
+  "panel_selection_wider": { "message": "wider" },
   "panel_latest": {
     "message": "Latest"
   },
@@ -175,7 +176,7 @@
     "message": "Update history $1 · Unread"
   },
   "panel_selection_prompt": {
-    "message": "Selecting · Shift: wider"
+    "message": "Selecting"
   },
   "panel_selection_keys": {
     "message": "Shift: wider · ↑: widen selection · ↓: previous selection · Enter: hide"

@@ -165,6 +165,7 @@
     "message": "更新情報 · 未読あり"
   },
   "panel_current": { "message": "現在" },
+  "panel_selection_wider": { "message": "選択範囲を広げる" },
   "panel_latest": {
     "message": "最新"
   },
@@ -175,7 +176,7 @@
     "message": "更新履歴 $1 · 未読のお知らせ"
   },
   "panel_selection_prompt": {
-    "message": "選択中 · Shiftで範囲を広げる"
+    "message": "選択中"
   },
   "panel_selection_keys": {
     "message": "Shift: 範囲を広げる · ↑: 選択範囲を広げる · ↓: 前の範囲 · Enter: 非表示"

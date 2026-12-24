@@ -164,6 +164,7 @@
   "panel_updates_unread": {
     "message": "Novedades · Sin leer"
   },
+  "panel_current": { "message": "Actual" },
   "panel_latest": {
     "message": "Más reciente"
   },

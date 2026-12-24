@@ -76,6 +76,7 @@ export default function PanelView({
 
   return (
     <PanelLayout
+      updates={view === "updates"}
       language={language}
       breadcrumbs={[
         {

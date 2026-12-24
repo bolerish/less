@@ -15,6 +15,7 @@ import { Fragment, type ReactNode, type RefObject } from "react";
 import { usePanelMessage } from "~shared/locale/use-panel-message";
 
 export function PanelLayout({
+  updates = false,
   language,
   breadcrumbs,
   onBack,
@@ -23,6 +24,7 @@ export function PanelLayout({
   heading,
   children,
 }: {
+  updates?: boolean;
   language: string;
   breadcrumbs: { id: string; label: string; onNavigate?: () => void }[];
   onBack?: () => void;
@@ -115,7 +117,12 @@ export function PanelLayout({
         </Button>
       </header>
       <TooltipProvider>
-        <div className={["panel-body", stylex.props(styles.body).className].join(" ")}>
+        <div
+          className={[
+            "panel-body",
+            stylex.props(styles.body, updates && styles.updatesBody).className,
+          ].join(" ")}
+        >
           {children}
         </div>
       </TooltipProvider>
@@ -157,6 +164,7 @@ const styles = stylex.create({
     paddingInline: "var(--less-panel-inset)",
     paddingBottom: `max(${spacingVars.space4}, env(safe-area-inset-bottom))`,
   },
+  updatesBody: { display: "flex", minHeight: 0, overflow: "hidden", overflowY: "hidden" },
   breadcrumb: { flex: 1, minWidth: 0 },
   breadcrumbItem: { minWidth: 0, overflowWrap: "anywhere" },
   closeButton: { marginInlineStart: "auto" },

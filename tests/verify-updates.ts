@@ -56,3 +56,9 @@ for (const value of [undefined, null, 12, "Next update", "1.2.0-beta"])
 console.log(
   "PASS update notice policy: released/current only, draft/future exclusion, numeric seen-version ordering",
 );
+
+assert.equal(
+  getLatestReleasedUpdate([draft, released, future]),
+  future,
+  "public latest ignores installed upper bound and excludes drafts",
+);

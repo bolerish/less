@@ -4,14 +4,15 @@ export const UPDATES_SEEN_VERSION_KEY = "veil:updates:seen-version";
 
 export function getLatestReleasedUpdate(
   updates: readonly ProductUpdate[],
-  installedVersion: string,
+  installedVersion?: string,
 ): ProductUpdate | undefined {
   let latest: ProductUpdate | undefined;
   for (const update of updates) {
     if (
       update.status !== "released" ||
       !isUpdateVersion(update.version) ||
-      compareUpdateVersions(update.version, installedVersion) > 0
+      (installedVersion !== undefined &&
+        compareUpdateVersions(update.version, installedVersion) > 0)
     )
       continue;
     if (!latest || compareUpdateVersions(update.version, latest.version) > 0) latest = update;

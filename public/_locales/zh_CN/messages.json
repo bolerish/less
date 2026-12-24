@@ -165,6 +165,7 @@
     "message": "更新 · 有未读消息"
   },
   "panel_current": { "message": "当前" },
+  "panel_selection_hidden": { "message": "已隐藏" },
   "panel_selection_wider": { "message": "扩大选择范围" },
   "panel_latest": {
     "message": "最新"

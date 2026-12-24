@@ -165,6 +165,7 @@
     "message": "Novedades · Sin leer"
   },
   "panel_current": { "message": "Actual" },
+  "panel_selection_hidden": { "message": "Ocultos" },
   "panel_selection_wider": { "message": "ampliar selección" },
   "panel_latest": {
     "message": "Más reciente"

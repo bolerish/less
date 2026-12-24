@@ -165,7 +165,8 @@
     "message": "업데이트 · 읽지 않은 소식"
   },
   "panel_current": { "message": "현재" },
-  "panel_selection_wider": { "message": "더 넓게 선택" },
+  "panel_selection_hidden": { "message": "숨김" },
+  "panel_selection_wider": { "message": "넓게 선택" },
   "panel_latest": {
     "message": "최신"
   },
@@ -179,7 +180,7 @@
     "message": "선택 중"
   },
   "panel_selection_keys": {
-    "message": "Shift: 더 넓게 · ↑: 범위 넓히기 · ↓: 이전 범위 · Enter: 숨기기"
+    "message": "Shift: 넓게 선택 · ↑: 범위 넓히기 · ↓: 이전 범위 · Enter: 숨기기"
   },
   "panel_selection_count_one": {
     "message": "$1개 숨김"

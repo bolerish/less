@@ -165,6 +165,7 @@
     "message": "更新情報 · 未読あり"
   },
   "panel_current": { "message": "現在" },
+  "panel_selection_hidden": { "message": "非表示" },
   "panel_selection_wider": { "message": "選択範囲を広げる" },
   "panel_latest": {
     "message": "最新"

@@ -2069,9 +2069,9 @@ try {
       assert.notEqual(toolbar.background, "rgba(0, 0, 0, 0)");
       assert.equal(toolbar.border, "1px");
       assert.equal(toolbar.style, "solid");
-      assert.equal(toolbar.padding, "8px 20px");
-      assert.equal(toolbar.font, "12px");
-      assert.equal(toolbar.closeBorder, "0px");
+      assert.equal(toolbar.padding, "4px");
+      assert.equal(toolbar.font, "14px");
+      assert.equal(toolbar.closeBorder, "1px");
       assert(toolbar.left >= 0 && toolbar.right <= width, "selection toolbar fits the viewport");
       await site.keyboard.press("ArrowUp");
       const parentRect = await site.locator("#middle").boundingBox();
@@ -3124,17 +3124,16 @@ try {
     const toolbar = await selectionSurface(
       "data-less-ui",
       (surface) => ({
-        text: surface.querySelector("span")!.textContent,
-        keys: surface.querySelector("span")!.title,
-        close: surface.querySelector("button")!.getAttribute("aria-label"),
+        state: surface.querySelector<HTMLElement>('[data-part="state"]')!.textContent,
+        hint: surface.querySelector<HTMLElement>('[data-part="hint"]')!.textContent,
+        keys: surface.querySelector<HTMLElement>('[data-part="state"]')!.title,
+        close: surface.querySelector('[data-part="close"]')!.getAttribute("aria-label"),
       }),
       siblingSession,
     );
     return (
-      toolbar.text ===
-        spanish.panel_selection_prompt.message +
-          " Shift " +
-          spanish.panel_selection_wider.message &&
+      toolbar.state === spanish.panel_selection_prompt.message &&
+      toolbar.hint === "Shift " + spanish.panel_selection_wider.message &&
       toolbar.keys === spanish.panel_selection_keys.message &&
       toolbar.close === spanish.panel_selection_close.message
     );
@@ -3171,14 +3170,18 @@ try {
     for (const width of [320, 375]) {
       await site.setViewportSize({ width, height: 720 });
       const instruction = await selectionSurface("data-less-ui", (e) => {
-        const info = e.querySelector("span")!;
-        const r = info.getBoundingClientRect();
-        return { text: info.textContent, title: info.title, left: r.left, right: r.right };
+        const info = e.querySelector<HTMLElement>('[data-part="state"]')!;
+        const hint = e.querySelector<HTMLElement>('[data-part="hint"]')!;
+        return {
+          state: info.textContent,
+          hint: hint.textContent,
+          title: info.title,
+          left: info.getBoundingClientRect().left,
+          right: hint.getBoundingClientRect().right,
+        };
       });
-      assert.equal(
-        instruction.text,
-        catalog.panel_selection_prompt.message + " Shift " + catalog.panel_selection_wider.message,
-      );
+      assert.equal(instruction.state, catalog.panel_selection_prompt.message);
+      assert.equal(instruction.hint, "Shift " + catalog.panel_selection_wider.message);
       assert.equal(instruction.title, catalog.panel_selection_keys.message);
       assert(
         instruction.left >= 0 && instruction.right <= width,

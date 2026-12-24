@@ -165,7 +165,8 @@
     "message": "Updates · Unread"
   },
   "panel_current": { "message": "Current" },
-  "panel_selection_wider": { "message": "wider" },
+  "panel_selection_hidden": { "message": "Hidden" },
+  "panel_selection_wider": { "message": "Larger area" },
   "panel_latest": {
     "message": "Latest"
   },
@@ -179,7 +180,7 @@
     "message": "Selecting"
   },
   "panel_selection_keys": {
-    "message": "Shift: wider · ↑: widen selection · ↓: previous selection · Enter: hide"
+    "message": "Shift: larger area · ↑: widen selection · ↓: previous selection · Enter: hide"
   },
   "panel_selection_count_one": {
     "message": "$1 hidden"

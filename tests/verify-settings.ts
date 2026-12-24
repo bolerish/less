@@ -1040,6 +1040,15 @@ try {
           true,
           `${locale}/${width}/${page}: keyboard reaches preference control ${await panel((d) => (d.getRootNode() as ShadowRoot).activeElement?.outerHTML)}`,
         );
+        await waitFor(
+          () =>
+            panel((d) =>
+              (d.getRootNode() as ShadowRoot)
+                .activeElement!.getAnimations()
+                .every((animation) => animation.playState !== "running"),
+            ),
+          "focus ring finishes fading in",
+        );
         const focus = await panel((d) => {
           const style = getComputedStyle((d.getRootNode() as ShadowRoot).activeElement!);
           return {

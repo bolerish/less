@@ -5,18 +5,18 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@bolerish/ui@1.0.1': e5ce3751fdfe81059a7696627cd7da0aa531dd9cfd41fe0b07d9f5675690e755
+  '@bolerish/ui@2.2.1': 843f44604549c6ef24976b2a5a8c3e419dff22d8f167e7d4445904a810101a89
 
 importers:
 
   .:
     dependencies:
       '@bolerish/tokens':
-        specifier: 1.0.1
-        version: 1.0.1(@stylexjs/stylex@0.19.0)
+        specifier: 2.2.1
+        version: 2.2.1(@stylexjs/stylex@0.19.0)
       '@bolerish/ui':
-        specifier: 1.0.1
-        version: 1.0.1(patch_hash=e5ce3751fdfe81059a7696627cd7da0aa531dd9cfd41fe0b07d9f5675690e755)(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 2.2.1
+        version: 2.2.1(patch_hash=843f44604549c6ef24976b2a5a8c3e419dff22d8f167e7d4445904a810101a89)(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -207,9 +207,8 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@base-ui/react@1.9.0':
-    resolution: {integrity: sha512-S8CSYosASBKtpL8SWUfS78rFElfLijiCgA7oHOK22jCJ95FULsYyKwBNFOgudt0RA+/7yNc7F81bOvQnRgbBiQ==}
-    engines: {node: '>=14.0.0'}
+  '@base-ui/react@1.10.0':
+    resolution: {integrity: sha512-2Q9d8oJc8kLosXENpQrEknEKWq21CRn/Ow9IPR1JeCWryZAse3mnfzLnKIhH4qbePSenfFP8rUuSG8lhCknBBg==}
     peerDependencies:
       '@date-fns/tz': ^1.2.0
       '@types/react': ^17 || ^18 || ^19
@@ -224,8 +223,8 @@ packages:
       date-fns:
         optional: true
 
-  '@base-ui/utils@0.5.0':
-    resolution: {integrity: sha512-dYGGcEttjkYiMoa5nHm8vLaJ2UcuTWxo3BFAwOYXeRg/q7UVVvA6cacEIXEs3FgBfK1CGtW1ptElqs7wsx+t9A==}
+  '@base-ui/utils@0.6.0':
+    resolution: {integrity: sha512-zLmpsv3so/UFg9AwCFWKUHKQFwltkotaozIlfOYgSqlyIwTyaMwHijpcLZicXcuxiz5hxeeIVBA4IGjoRQ/vhQ==}
     peerDependencies:
       '@types/react': ^17 || ^18 || ^19
       react: ^17 || ^18 || ^19
@@ -234,13 +233,13 @@ packages:
       '@types/react':
         optional: true
 
-  '@bolerish/tokens@1.0.1':
-    resolution: {integrity: sha512-oj6ho4dgK+ZBGrWEWNjgF4Ti5RBoXtGXEc5FnqdM6aEYS66XTzR1hPWAuO8A0giWhUH5ZdPt3oezvOGkjnymvQ==}
+  '@bolerish/tokens@2.2.1':
+    resolution: {integrity: sha512-78SyXiME9vKWrmlmM7aGeziTojIVq5iosQgh+37V95FtzZOZiPiwfMVcy6yL3JGqCJU5QYUmscLjf2GhglVsmQ==}
     peerDependencies:
       '@stylexjs/stylex': ^0.19.0
 
-  '@bolerish/ui@1.0.1':
-    resolution: {integrity: sha512-hRvjZYzVkr22LFPukVGgIGLjh29TD6G6sjh28Gcu0WhSd726qOmsWz8d8HUiQzKO/CQ/L6IMZJ24CZLjh/3ssA==}
+  '@bolerish/ui@2.2.1':
+    resolution: {integrity: sha512-9Y7jsy9LO44GgWhp0b6dDnj94lUDln1KtSbLbhLknbR6D7TQDlDrH3YsRV/NcGp6HOK6FvdiMD/6gR88YyHiJg==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -248,8 +247,8 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@daypicker/react@10.0.2':
-    resolution: {integrity: sha512-Z/gvGXnc/xjRr5Z6l9OhIey00C7kwbIyJ85Pff9B9EWDkjTlkTQztB3qeylmGJDQ9xmxRJUV1W+02rskqarUBw==}
+  '@daypicker/react@10.0.3':
+    resolution: {integrity: sha512-utFwEaHXWfmd4YoBNuSNZVfLxhTwngDVj94lAYworGV0y1uXEQ8GIvpAN8c1z5GydpUb0REBLE0bS8AbtbFEgA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@types/react': '>=16.8.0'
@@ -2356,8 +2355,8 @@ packages:
     resolution: {integrity: sha512-y3bGgqKj3QBdxLbLkomlohkvsA8gdAiUQlSBJnBhfn+BPxg4bc62d8TcBW15wavDfgexCgccckhcZvywyQYPOw==}
     hasBin: true
 
-  react-day-picker@10.0.2:
-    resolution: {integrity: sha512-QetiKtZWE9Uaw/pM/SYNv6WPYOTRnSJ2puL0GgwkmUFMIwiY0dtjH1W4B7DOVXVNQM0ZOClGpH/heOfBSzWeiA==}
+  react-day-picker@10.0.3:
+    resolution: {integrity: sha512-FIKiz+fa1xZfxaPV16vTuVwFMjGh+XCNcRNVht7wIyXjHUc+9ITlWAB5AqfuTMbAo0RKsl/9Vp0coWPJjVxBAA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@types/react': '>=16.8.0'
@@ -2969,10 +2968,10 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@base-ui/react@1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 8.1.0
-      '@base-ui/utils': 0.5.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@base-ui/utils': 0.6.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/utils': 0.2.12
       react: 19.3.1
@@ -2983,7 +2982,7 @@ snapshots:
       '@types/react': 19.3.0
       date-fns: 4.4.0
 
-  '@base-ui/utils@0.5.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@base-ui/utils@0.6.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 8.1.0
       '@floating-ui/utils': 0.2.12
@@ -2994,15 +2993,15 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@bolerish/tokens@1.0.1(@stylexjs/stylex@0.19.0)':
+  '@bolerish/tokens@2.2.1(@stylexjs/stylex@0.19.0)':
     dependencies:
       '@stylexjs/stylex': 0.19.0
 
-  '@bolerish/ui@1.0.1(patch_hash=e5ce3751fdfe81059a7696627cd7da0aa531dd9cfd41fe0b07d9f5675690e755)(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@bolerish/ui@2.2.1(patch_hash=843f44604549c6ef24976b2a5a8c3e419dff22d8f167e7d4445904a810101a89)(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@bolerish/tokens': 1.0.1(@stylexjs/stylex@0.19.0)
-      '@daypicker/react': 10.0.2(@types/react@19.3.0)(react@19.3.1)
+      '@base-ui/react': 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@bolerish/tokens': 2.2.1(@stylexjs/stylex@0.19.0)
+      '@daypicker/react': 10.0.3(@types/react@19.3.0)(react@19.3.1)
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@stylexjs/stylex': 0.19.0
       embla-carousel-react: 8.6.0(react@19.3.1)
@@ -3015,10 +3014,10 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@daypicker/react@10.0.2(@types/react@19.3.0)(react@19.3.1)':
+  '@daypicker/react@10.0.3(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       react: 19.3.1
-      react-day-picker: 10.0.2(@types/react@19.3.0)(react@19.3.1)
+      react-day-picker: 10.0.3(@types/react@19.3.0)(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.0
 
@@ -4862,7 +4861,7 @@ snapshots:
       minimist: 1.2.8
       strip-json-comments: 2.0.1
 
-  react-day-picker@10.0.2(@types/react@19.3.0)(react@19.3.1):
+  react-day-picker@10.0.3(@types/react@19.3.0)(react@19.3.1):
     dependencies:
       '@date-fns/tz': 1.5.0
       date-fns: 4.4.0

@@ -1,5 +1,8 @@
+allowBuilds:
+  esbuild: false
+  sharp: false
 minimumReleaseAgeExclude:
-  - '@bolerish/tokens@1.0.1'
-  - '@bolerish/ui@1.0.1'
+  - "@bolerish/tokens@2.2.1"
+  - "@bolerish/ui@2.2.1"
 patchedDependencies:
-  '@bolerish/ui@1.0.1': patches/@bolerish__ui@1.0.1.patch
+  "@bolerish/ui@2.2.1": patches/@bolerish__ui@2.2.1.patch

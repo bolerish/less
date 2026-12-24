@@ -133,12 +133,18 @@ function SelectionState({ count }: { count: number }) {
     <>
       <span aria-hidden="true" {...stylex.props(styles.count)}>
         {message("panel_selection_hidden")}
-        <Badge variant="primary">{formatted}</Badge>
+        {/* Badge only accepts placement styles through xstyle. */}
+        <Badge variant="primary" style={badgeStyle}>
+          {formatted}
+        </Badge>
       </span>
       <span {...stylex.props(styles.screenReaderOnly)}>{sentence}</span>
     </>
   );
 }
+
+// Holds two digits, so the centered toolbar does not shift as the count grows.
+const badgeStyle = { minWidth: 36 };
 
 const styles = stylex.create({
   root: {
@@ -163,7 +169,12 @@ const styles = stylex.create({
     pointerEvents: "auto",
   },
   state: { paddingInline: spacingVars.space3 },
-  count: { display: "inline-flex", alignItems: "center", gap: spacingVars.space3 },
+  count: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: spacingVars.space3,
+    fontVariantNumeric: "tabular-nums",
+  },
   screenReaderOnly: {
     position: "absolute",
     width: 1,

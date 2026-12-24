@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  # Exchanged for a short-lived Google token, so no store key is stored.
+  id-token: write
 
 concurrency:
   group: release
@@ -49,9 +51,7 @@ jobs:
           pnpm verify:updates
 
       - name: Package
-        run: |
-          pnpm zip
-          pnpm zip:firefox
+        run: pnpm zip
 
       - name: Create GitHub release
         if: github.event_name == 'push'
@@ -59,30 +59,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Less ${GITHUB_REF_NAME#v}" --generate-notes
 
+      - name: Sign in to Google Cloud
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+
       - name: Submit to the Chrome Web Store
         env:
           CHROME_API_VERSION: v2
-          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
-          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
-          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          if [ -z "$CHROME_EXTENSION_ID" ]; then
-            echo "::warning::CHROME_EXTENSION_ID is not set; Chrome submission skipped."
-            exit 0
-          fi
-          pnpm wxt submit --dry-run "$DRY_RUN" --chrome-zip dist/*-chrome.zip
-
-      - name: Submit to Firefox Add-ons
-        env:
-          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
-          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
-          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          if [ -z "$FIREFOX_EXTENSION_ID" ]; then
-            echo "::warning::FIREFOX_EXTENSION_ID is not set; Firefox submission skipped."
-            exit 0
-          fi
-          pnpm wxt submit --dry-run "$DRY_RUN" --firefox-zip dist/*-firefox.zip --firefox-sources-zip dist/*-sources.zip
+        run: pnpm wxt submit --dry-run "$DRY_RUN" --chrome-zip dist/*-chrome.zip

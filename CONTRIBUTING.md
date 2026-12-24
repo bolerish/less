@@ -133,10 +133,10 @@ Firefox coverage is an API fixture; it does not establish Firefox runtime behavi
 2. Merge into `main`. Run the Release workflow manually to build and check store
    credentials without uploading.
 3. Push the matching `v<version>` tag on `main`. The workflow creates the GitHub
-   release and submits to each store whose extension ID secret is set. Store
-   review still happens after submission.
+   release and submits the Chrome package. Store review still happens after
+   submission. Firefox is not published.
 
-Chrome secrets: `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`,
-`CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`.
-Firefox secrets: `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`,
-`FIREFOX_JWT_SECRET`.
+The workflow signs in to Google Cloud through GitHub OIDC (Workload Identity
+Federation), so the repository stores no key. It reads these repository
+variables: `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`, `CHROME_SERVICE_ACCOUNT`,
+`CHROME_PUBLISHER_ID`, `CHROME_EXTENSION_ID`.

@@ -337,6 +337,18 @@
   "panel_failure_settings_retry": {
     "message": "Could not open settings. Try again"
   },
+  "panel_release_1_2_3_title": {
+    "message": "A clearer selection toolbar and update history"
+  },
+  "panel_release_1_2_3_change_1": {
+    "message": "The selection toolbar now shows the Shift shortcut for selecting a wider area."
+  },
+  "panel_release_1_2_3_change_2": {
+    "message": "Update history marks the version you're using."
+  },
+  "panel_release_1_2_3_change_3": {
+    "message": "Fixed scrolling in update history."
+  },
   "panel_release_1_2_2_title": {
     "message": "Site access and shortcut improvements"
   },

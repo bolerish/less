@@ -337,6 +337,18 @@
   "panel_failure_settings_retry": {
     "message": "No se pudo abrir la configuración. Reintentar"
   },
+  "panel_release_1_2_3_title": {
+    "message": "Mejoras en la barra de selección y el historial"
+  },
+  "panel_release_1_2_3_change_1": {
+    "message": "La barra de selección ahora muestra con más claridad la tecla Shift para ampliar la selección."
+  },
+  "panel_release_1_2_3_change_2": {
+    "message": "El historial de actualizaciones indica la versión que estás usando."
+  },
+  "panel_release_1_2_3_change_3": {
+    "message": "Corregimos el desplazamiento en el historial de actualizaciones."
+  },
   "panel_release_1_2_2_title": {
     "message": "Mejoras de acceso y atajos"
   },

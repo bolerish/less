@@ -10,6 +10,17 @@ export interface ProductUpdate {
 
 export const productUpdates: readonly ProductUpdate[] = [
   {
+    version: "1.2.3",
+    date: "2026-12-24",
+    status: "released",
+    titleKey: "panel_release_1_2_3_title",
+    changeKeys: [
+      "panel_release_1_2_3_change_1",
+      "panel_release_1_2_3_change_2",
+      "panel_release_1_2_3_change_3",
+    ],
+  },
+  {
     version: "1.2.2",
     date: "2026-11-19",
     status: "released",

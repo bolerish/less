@@ -337,6 +337,18 @@
   "panel_failure_settings_retry": {
     "message": "設定を開けませんでした。再試行"
   },
+  "panel_release_1_2_3_title": {
+    "message": "選択ツールと更新履歴の改善"
+  },
+  "panel_release_1_2_3_change_1": {
+    "message": "選択ツールで、範囲を広げるShiftキーがわかりやすくなりました。"
+  },
+  "panel_release_1_2_3_change_2": {
+    "message": "更新履歴で、使用中のバージョンを確認できます。"
+  },
+  "panel_release_1_2_3_change_3": {
+    "message": "更新履歴のスクロールの問題を修正しました。"
+  },
   "panel_release_1_2_2_title": {
     "message": "サイトへのアクセスとショートカットの改善"
   },

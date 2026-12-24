@@ -337,6 +337,18 @@
   "panel_failure_settings_retry": {
     "message": "无法打开设置，请重试"
   },
+  "panel_release_1_2_3_title": {
+    "message": "改进选择工具栏和更新记录"
+  },
+  "panel_release_1_2_3_change_1": {
+    "message": "选择工具栏现在更清楚地显示用于扩大选择范围的 Shift 键。"
+  },
+  "panel_release_1_2_3_change_2": {
+    "message": "可以在更新记录中查看当前使用的版本。"
+  },
+  "panel_release_1_2_3_change_3": {
+    "message": "修复了更新记录的滚动问题。"
+  },
   "panel_release_1_2_2_title": {
     "message": "网站访问与快捷键改进"
   },

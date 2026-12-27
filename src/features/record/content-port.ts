@@ -22,10 +22,6 @@ export function portRequest<T>(data: object, timeoutMs = 3000): Promise<T> {
   });
 }
 
-export function portPost(data: object): void {
-  getPort().postMessage(data);
-}
-
 function getPort(): ReturnType<typeof browser.runtime.connect> {
   if (!_port) {
     _port = browser.runtime.connect({ name: "content" });

@@ -15,14 +15,6 @@ function syncTheme(): void {
 }
 
 syncTheme();
-const disposeTheme = await initializeTheme(false);
+await initializeTheme(false);
 syncTheme();
-const unsubscribeTheme = subscribeTheme(syncTheme);
-window.addEventListener(
-  "unload",
-  () => {
-    unsubscribeTheme();
-    disposeTheme();
-  },
-  { once: true },
-);
+subscribeTheme(syncTheme);

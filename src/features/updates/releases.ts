@@ -1,4 +1,4 @@
-import type { PanelMessage } from "../record/management-messages";
+import type { PanelMessage } from "../../shared/locale/messages";
 
 export interface ProductUpdate {
   version: string;

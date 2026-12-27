@@ -1,5 +1,5 @@
 import { initializeLocale } from "~shared/locale/preference";
-import { getPanelMessage } from "../record/management-messages";
+import { getPanelMessage } from "../../shared/locale/messages";
 
 // WXT's generated Chrome browserAction declarations omit Firefox's promise APIs.
 // Firefox implements the same methods used here, including openPopup (MDN).

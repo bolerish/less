@@ -116,9 +116,6 @@
   "panel_save_error": {
     "message": "No se pudieron guardar los cambios. Inténtalo de nuevo."
   },
-  "panel_selection_error": {
-    "message": "No se pudo iniciar la selección. Recarga la página e inténtalo de nuevo."
-  },
   "panel_preference_error": {
     "message": "No se pudo cambiar la ocultación. Inténtalo de nuevo."
   },

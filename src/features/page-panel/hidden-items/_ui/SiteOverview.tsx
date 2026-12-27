@@ -1,6 +1,6 @@
 import { useSiteHiding } from "../_model/useSiteHiding";
 import { getHiddenCount } from "../_lib/hidden-count";
-import type { PanelMessage } from "~features/record/management-messages";
+import type { PanelMessage } from "~shared/locale/messages";
 import { useLanguage } from "~shared/locale/use-locale";
 import * as stylex from "@stylexjs/stylex";
 import { colorVars, spacingVars, sizeVars, typo } from "@bolerish/tokens/semantic.stylex";
@@ -30,7 +30,6 @@ export function SiteOverview({
   const message = usePanelMessage();
   const language = useLanguage();
   const [selecting, setSelecting] = useState(false);
-  const [selectionError, setSelectionError] = useState(false);
   const { enabled, setEnabled } = useSiteHiding(origin);
   const mounted = useRef(false);
   useEffect(() => {
@@ -42,11 +41,10 @@ export function SiteOverview({
 
   async function startSelection(): Promise<void> {
     setSelecting(true);
-    setSelectionError(false);
     try {
       onSelect();
     } catch {
-      if (mounted.current) setSelectionError(true);
+      // The panel is already closed, so there is nowhere to show the failure.
     } finally {
       if (mounted.current) setSelecting(false);
     }
@@ -115,14 +113,6 @@ export function SiteOverview({
           className={["less-control", stylex.props(styles.controlFocus).className].join(" ")}
         />
       </label>
-      {selectionError ? (
-        <p
-          className={["selection-error", stylex.props(styles.selectionError).className].join(" ")}
-          role="alert"
-        >
-          {message("panel_selection_error")}
-        </p>
-      ) : null}
       {enabled === false ? (
         <p className={["muted", stylex.props(styles.muted).className].join(" ")}>
           {message("panel_paused")}
@@ -206,11 +196,6 @@ const styles = stylex.create({
     alignItems: "center",
     gap: spacingVars.space2,
     marginBlock: `${spacingVars.space5} ${spacingVars.space3}`,
-  },
-  selectionError: {
-    marginBlock: spacingVars.space2,
-    color: colorVars.fgFeedbackError,
-    overflowWrap: "anywhere",
   },
   muted: {
     marginBlock: spacingVars.space2,

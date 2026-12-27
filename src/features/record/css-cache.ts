@@ -25,11 +25,6 @@ export function parseEntrySelector(entry: string): string {
   return idx >= 0 ? entry.slice(0, idx) : entry;
 }
 
-export function parseEntryAmount(entry: string): number {
-  const idx = entry.lastIndexOf("@@@");
-  return idx >= 0 ? Number(entry.slice(idx + 3)) : 1;
-}
-
 export function buildCSSFromEntries(entries: string[]): string {
   return entries.map((e) => `${parseEntrySelector(e)}{display:none!important}`).join("");
 }
@@ -95,16 +90,6 @@ export async function loadAllCSSCache(): Promise<Record<string, string[]>> {
 
 export async function saveAllCSSCache(cache: Record<string, string[]>): Promise<void> {
   await browser.storage.local.set({ [CSS_ALL_KEY]: cache });
-}
-
-export async function clearCSSCacheForOrigin(origin: string): Promise<void> {
-  const cache = await loadAllCSSCache();
-  const prefix = `${CSS_PAGE_CACHE_PREFIX}${encodeURIComponent(origin)}:`;
-  const siteKey = siteCSSCacheKey(origin);
-  const updated = Object.fromEntries(
-    Object.entries(cache).filter(([k]) => !k.startsWith(prefix) && k !== siteKey),
-  );
-  await saveAllCSSCache(updated);
 }
 
 export function buildRecordEntry(record: HiddenElementRecord): string | null {

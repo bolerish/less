@@ -93,12 +93,6 @@ for (const [index, locale] of locales.entries()) {
         ? "panel_selection_count_one"
         : "panel_selection_count_other";
     assert(catalog[key].message.includes("$1"));
-    assert(
-      catalog[key].message.replace(
-        "$1",
-        new Intl.NumberFormat(locale.replace("_", "-")).format(count),
-      ),
-    );
   }
   if (locale === "es")
     assert.notEqual(

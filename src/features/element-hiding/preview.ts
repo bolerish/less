@@ -5,7 +5,7 @@ import type { HiddenElementRecord } from "~features/record/schema";
 import { portRequest } from "~features/record/content-port";
 import { finishHiddenElementAnimation } from "~features/element-hiding/element-hide";
 import { positionPreview } from "~features/element-hiding/preview-position";
-import type { PanelMessage } from "~features/record/management-messages";
+import type { PanelMessage } from "~shared/locale/messages";
 import { getPaintedRect } from "~shared/lib/painted-rect";
 import { isMotionReduced } from "~shared/motion/preference";
 

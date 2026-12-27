@@ -116,9 +116,6 @@
   "panel_save_error": {
     "message": "无法保存更改，请重试。"
   },
-  "panel_selection_error": {
-    "message": "无法开始选择。请刷新页面后重试。"
-  },
   "panel_preference_error": {
     "message": "无法更改隐藏设置，请重试。"
   },

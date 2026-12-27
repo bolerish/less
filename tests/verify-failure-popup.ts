@@ -387,7 +387,6 @@ try {
         );
         assert(layout.size >= 14 && layout.bottom < 300);
         assert.equal(layout.controls, reason === "access" || reason === "temporary" ? 1 : 0);
-        await documentPage.keyboard.press("Tab");
         if (reason === "reload")
           await documentPage.screenshot({ path: `/tmp/less-failure-${locale}-${theme}.png` });
       }

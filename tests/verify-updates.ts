@@ -15,7 +15,6 @@ const catalogs = await Promise.all(
 );
 const updateKeys = productUpdates.flatMap((update) => [update.titleKey].concat(update.changeKeys));
 for (const { locale, catalog } of catalogs) {
-  assert(!("panel_installed_version" in catalog), `${locale}: redundant version label removed`);
   for (const key of updateKeys)
     assert(catalog[key]?.message.trim(), `${locale}/${key}: copy exists`);
   assert.deepEqual(

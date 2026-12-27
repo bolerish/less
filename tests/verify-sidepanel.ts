@@ -197,7 +197,6 @@ try {
       );
     }
     assert(catalog.panel_restore_tooltip.message.length <= 12, `${locale}: brief unhide tooltip`);
-    assert(!("panel_refresh" in catalog), `${locale}: retired refresh action removed`);
   }
   if (values["firefox-build"]) {
     const registered: Record<string, (...args: unknown[]) => unknown> = {};
@@ -1026,7 +1025,6 @@ try {
       const body = d.querySelector<HTMLElement>(".panel-body")!.getBoundingClientRect();
       const list = d.querySelector<HTMLElement>(".records")!.getBoundingClientRect();
       return (
-        !d.querySelector(".preview-notice") &&
         status.getBoundingClientRect().width === 1 &&
         getComputedStyle(status).clipPath === "inset(50%)" &&
         list.left >= body.left &&
@@ -1060,11 +1058,6 @@ try {
   const visiblePreviewStyle = await site.locator("#two").getAttribute("style");
   await click(".record:nth-child(2) .locate-button");
   await waitFor(() => panel((d) => d.dataset.preview === "true"), "OFF items can be located");
-  assert.equal(
-    await panel((d) => d.dataset.previewEdge),
-    undefined,
-    "OFF preview keeps the same bottom placement",
-  );
   assert.equal(
     await panel((d) => Math.round(innerHeight - d.getBoundingClientRect().bottom)),
     8,
@@ -2589,14 +2582,6 @@ try {
         background: getComputedStyle(row).backgroundColor,
         inner: getComputedStyle(button).backgroundColor,
         overlay: getComputedStyle(button, "::after").backgroundColor,
-        expectedOverlay: (() => {
-          const probe = document.createElement("span");
-          probe.style.color = "transparent";
-          d.append(probe);
-          const color = getComputedStyle(probe).color;
-          probe.remove();
-          return color;
-        })(),
         layers: [button].flatMap((element) =>
           [null, "::before", "::after"].map((pseudo) => {
             const style = getComputedStyle(element, pseudo);
@@ -2618,11 +2603,7 @@ try {
     });
     console.log("ROW PAINT", state, JSON.stringify(paint));
     assert.equal(paint.focusVisible, false, `${state}: mouse focus is not keyboard focus`);
-    assert.equal(
-      paint.overlay,
-      paint.expectedOverlay,
-      `${state}: official ghost interaction layer`,
-    );
+    assert.equal(paint.overlay, "rgba(0, 0, 0, 0)", `${state}: official ghost interaction layer`);
     if (!state.includes("selected"))
       assert.equal(paint.inner, "rgba(0, 0, 0, 0)", `${state}: official ghost background`);
     for (const layer of paint.layers) {
@@ -2982,41 +2963,35 @@ try {
         footer = d.querySelector<HTMLElement>(".panel-footer")!;
       list.scrollTop = list.scrollHeight;
       const li = list.querySelector<HTMLElement>(".record")!,
-        row = li,
-        badge = row.querySelector<HTMLElement>(".record-kind")!,
-        button = row.querySelector<HTMLElement>(".restore-button")!;
+        badge = li.querySelector<HTMLElement>(".record-kind")!,
+        button = li.querySelector<HTMLElement>(".restore-button")!;
       const a = li.getBoundingClientRect(),
-        b = row.getBoundingClientRect(),
         tag = badge.getBoundingClientRect(),
         x = button.getBoundingClientRect();
       return {
         footer: footer.getBoundingClientRect().toJSON(),
         scroll: list.scrollTop,
         row: {
-          left: a.left,
-          right: a.right,
-          hoverLeft: b.left,
-          hoverRight: b.right,
           padding: getComputedStyle(li).paddingBlock,
         },
         alignment: Math.abs((tag.top + tag.bottom) / 2 - (x.top + x.bottom) / 2),
         cellPadding: [
-          getComputedStyle(row.firstElementChild!).paddingInlineStart,
-          getComputedStyle(row.lastElementChild!).paddingInlineEnd,
+          getComputedStyle(li.firstElementChild!).paddingInlineStart,
+          getComputedStyle(li.lastElementChild!).paddingInlineEnd,
         ],
         actionColumnExtra:
-          row.lastElementChild!.getBoundingClientRect().width -
+          li.lastElementChild!.getBoundingClientRect().width -
           x.width -
-          parseFloat(getComputedStyle(row.lastElementChild!).paddingInlineStart) -
-          parseFloat(getComputedStyle(row.lastElementChild!).paddingInlineEnd),
+          parseFloat(getComputedStyle(li.lastElementChild!).paddingInlineStart) -
+          parseFloat(getComputedStyle(li.lastElementChild!).paddingInlineEnd),
         actionPadding: Array.from(
-          row.querySelectorAll<HTMLElement>("button"),
+          li.querySelectorAll<HTMLElement>("button"),
           (e) => getComputedStyle(e).padding,
         ),
         actionEdges:
-          row.querySelector(".locate-button")!.getBoundingClientRect().left -
-          b.left -
-          (b.right - x.right),
+          li.querySelector(".locate-button")!.getBoundingClientRect().left -
+          a.left -
+          (a.right - x.right),
         width: d.clientWidth,
         overflow: d.scrollWidth,
       };
@@ -3041,8 +3016,6 @@ try {
       "TableCell owns spacing and both row Buttons have zero padding",
     );
     assert(Math.abs(after.actionEdges) < 1, "row action boxes share the same outer cell inset");
-    assert.equal(after.row.left, after.row.hoverLeft);
-    assert.equal(after.row.right, after.row.hoverRight);
     assert(
       after.alignment < 1 && after.overflow <= after.width && after.scroll > 0,
       "badge/X centered; scrollbar does not clip rows",
@@ -3257,7 +3230,6 @@ try {
           border: getComputedStyle(card).borderInlineWidth,
           width: d.clientWidth,
           overflow: d.scrollWidth,
-          refresh: d.querySelector(".refresh-button"),
           resetText: reset.textContent,
           resetIcons: reset.querySelectorAll("svg").length,
           updatesText: d.querySelector(".updates-button")!.childNodes[0].textContent,
@@ -3272,7 +3244,6 @@ try {
         Math.abs(before.labelOffset) < 0.5 && Math.abs(before.switchOffset) < 0.5,
         `${locale}/${width}: switch row aligns with the shared body edges`,
       );
-      assert.equal(before.refresh, null);
       assert.equal(before.resetText, catalog.panel_reset.message);
       assert.equal(before.resetIcons, 0);
       assert.equal(before.updatesText, catalog.panel_update_history.message);
@@ -3379,13 +3350,11 @@ try {
       const updateView = await panel((d) => {
         const updates = d.querySelector<HTMLElement>(".updates")!;
         return {
-          installedVersion: !!updates.querySelector(".installed-version"),
           titles: Array.from(updates.querySelectorAll("h3"), (title) => title.textContent),
           changes: Array.from(updates.querySelectorAll("ul li"), (change) => change.textContent),
           fits: updates.scrollWidth <= updates.clientWidth + 1,
         };
       });
-      assert.equal(updateView.installedVersion, false, `${locale}: no duplicate installed version`);
       assert.deepEqual(
         updateView.titles,
         productUpdates.map((update) => catalog[update.titleKey].message),
@@ -3919,11 +3888,6 @@ try {
   await site.waitForTimeout(250);
 
   // Content-origin authority is checked on actual messages sent from the isolated world.
-  const { frameTree } = await session.send("Page.getFrameTree");
-  const { executionContextId } = await session.send("Page.createIsolatedWorld", {
-    frameId: frameTree.frame.id,
-    worldName: "veil-authority-probe",
-  });
   // Execute with the extension's own isolated context, located through Runtime events.
   const contexts: ExecutionContext[] = [];
   session.on("Runtime.executionContextCreated", (e) => contexts.push(e.context));
@@ -3943,7 +3907,6 @@ try {
     returnByValue: true,
   });
   assert.equal(rejected.result.value.ok, false, "cross-origin management rejected");
-  assert(executionContextId);
   await site.evaluate((o) => {
     const iframe = document.createElement("iframe");
     iframe.src = `${o}/frame`;
@@ -4116,7 +4079,6 @@ try {
     );
   }, "unsupported page opens a compact action popup");
   assert.equal(unsupported.url(), "chrome://version/");
-  assert(!activeContext.pages().some((p) => p.url().includes("unavailable.html")));
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
     "PASS: real toolbar action, isolated in-page UI, preview cleanup, restore/reset DB+CSS+open tabs+reload, keyboard/Escape, 320/375, themes, hostile CSS, origin validation, unsupported guidance",

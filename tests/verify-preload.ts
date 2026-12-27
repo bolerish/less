@@ -122,17 +122,13 @@ try {
       async ({ pageKey, siteKey, origin, scenario }) => {
         await chrome.storage.local.clear();
         await chrome.storage.local.set({
-          "veil:css:all": {
-            [pageKey]: scenario === "empty" ? [] : ["#target@@@1"],
-            [siteKey]: ["#absent@@@1"],
-          },
+          "veil:css:all":
+            scenario === "empty" ? {} : { [pageKey]: ["#target@@@1"], [siteKey]: ["#absent@@@1"] },
           [`veil:hiding-enabled:${encodeURIComponent(origin)}`]: true,
         });
       },
       { pageKey, siteKey, origin, scenario },
     );
-    if (scenario === "empty")
-      await worker.evaluate(() => chrome.storage.local.set({ "veil:css:all": {} }));
     if (scenario === "invalid-selector")
       await worker.evaluate(
         (key) => chrome.storage.local.set({ "veil:css:all": { [key]: ["[invalid@@@1"] } }),
@@ -276,7 +272,6 @@ try {
   await page.evaluate(() => history.pushState(null, "", "/history-start"));
   await page.waitForFunction(() => !document.getElementById("__veil_preload__"));
   console.log("PASS history navigation keeps hiding OFF");
-  if (values.output) await writeFile(resolve(values.output), JSON.stringify(reports, null, 2));
   console.log("PASS native Chrome storage races and first-paint preload checks");
 } finally {
   await context?.close();

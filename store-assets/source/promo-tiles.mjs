@@ -31,22 +31,19 @@ try {
             "",
           )}</div><p class="note">Hide the sidebar. Keep the article. · Wikipedia</p></main></html>`
       : `<!doctype html><html><head><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;background:#eee;color:#18181b;font-family:Arial,sans-serif}.tile{width:${width}px;height:${height}px;overflow:hidden;position:relative;padding:${small ? "24px" : "48px"}}.brand{display:flex;align-items:center;gap:10px;font-size:${small ? 24 : 32}px;font-weight:600}.brand img{width:${small ? 32 : 44}px;height:${small ? 32 : 44}px}h1{font-size:${small ? 32 : 54}px;line-height:1.08;letter-spacing:-1.5px;font-weight:500;margin:${small ? "22px 0 0" : "38px 0 0"};max-width:${small ? 240 : 350}px}.shots{display:flex;gap:${small ? 10 : 20}px;position:absolute;left:${small ? 280 : 490}px;top:${small ? 28 : 48}px}.shot{margin:0;width:${small ? 130 : 406}px}figcaption{font-size:${small ? 12 : 16}px;margin-bottom:12px;color:#555} .crop{height:${small ? 240 : 416}px;overflow:hidden;background:white} .crop img{width:100%;display:block}.source{position:absolute;left:48px;bottom:40px;font-size:13px;color:#666;max-width:340px;line-height:1.5}
-    ${small ? `.shots{left:264px;top:28px}.shot{width:152px}.crop{height:212px}.crop img{width:616px;max-width:none;transform:translate(-24px,-300px)}` : `.tile{padding:28px 48px}.brand{font-size:28px}.brand img{width:40px;height:40px}h1{position:absolute;left:270px;top:32px;margin:0;font-size:36px;max-width:none;letter-spacing:-1px}h1 br{display:none}h1 br:after{content:' '}.shots{left:48px;top:100px;gap:24px}.shot{width:640px}.crop{height:384px}.crop img{width:616px;max-width:none;transform:translateY(-180px)}.source{bottom:16px;max-width:none;font-size:12px}.source br{display:none}`}
-    </style></head><body><main class="tile"><div class="brand"><img src="${logo}" alt="">Less</div><h1>${small ? "Hide what<br>you don’t<br>need." : "Hide what you don’t need."}</h1><div class="shots">${(small
-      ? [[after, "After"]]
-      : [
-          [before, "Before"],
-          [after, "After"],
-        ]
-    )
+    *{box-sizing:border-box}body{margin:0;background:#eee;color:#18181b;font-family:Arial,sans-serif}.tile{width:${width}px;height:${height}px;overflow:hidden;position:relative;padding:48px}.brand{display:flex;align-items:center;gap:10px;font-size:32px;font-weight:600}.brand img{width:44px;height:44px}h1{font-size:54px;line-height:1.08;letter-spacing:-1.5px;font-weight:500;margin:38px 0 0;max-width:350px}.shots{display:flex;gap:20px;position:absolute;left:490px;top:48px}.shot{margin:0;width:406px}figcaption{font-size:16px;margin-bottom:12px;color:#555} .crop{height:416px;overflow:hidden;background:white} .crop img{width:100%;display:block}.source{position:absolute;left:48px;bottom:40px;font-size:13px;color:#666;max-width:340px;line-height:1.5}
+    .tile{padding:28px 48px}.brand{font-size:28px}.brand img{width:40px;height:40px}h1{position:absolute;left:270px;top:32px;margin:0;font-size:36px;max-width:none;letter-spacing:-1px}h1 br{display:none}h1 br:after{content:' '}.shots{left:48px;top:100px;gap:24px}.shot{width:640px}.crop{height:384px}.crop img{width:616px;max-width:none;transform:translateY(-180px)}.source{bottom:16px;max-width:none;font-size:12px}.source br{display:none}
+    </style></head><body><main class="tile"><div class="brand"><img src="${logo}" alt="">Less</div><h1>Hide what you don’t need.</h1><div class="shots">${[
+      [before, "Before"],
+      [after, "After"],
+    ]
       .map(
         ([src, label]) =>
           `<figure class="shot"><figcaption>${label}</figcaption><div class="crop"><img src="${src}" alt="Wikipedia ${label.toLowerCase()} hiding"></div></figure>`,
       )
       .join(
         "",
-      )}</div>${small ? "" : '<div class="source">Hide a sidebar. Keep the article. <br>Wikipedia · Actual before and after</div>'}</main></body></html>`;
+      )}</div><div class="source">Hide a sidebar. Keep the article. <br>Wikipedia · Actual before and after</div></main></body></html>`;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     await page.setContent(html);
     await page.evaluate(async () => {

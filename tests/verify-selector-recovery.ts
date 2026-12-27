@@ -113,14 +113,11 @@ try {
       const el = document.getElementById("target");
       return el && getComputedStyle(el).display === "none";
     });
-    await assert.doesNotReject(async () => {
-      await page.waitForFunction(async () => {
-        return (
-          document.getElementById("__veil_preload__")?.textContent?.includes("target") ||
-          document.querySelector('[id="target"]')?.getAttribute("style")?.includes("none")
-        );
-      });
-      await worker.evaluate(() => chrome.storage.local.get(null));
+    await page.waitForFunction(async () => {
+      return (
+        document.getElementById("__veil_preload__")?.textContent?.includes("target") ||
+        document.querySelector('[id="target"]')?.getAttribute("style")?.includes("none")
+      );
     });
     // Poll the persisted public boundary, rather than relying on DOM hiding completion.
     await assertEventually(async () => {

@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { ToolbarView } from "./toolbar-view";
 import { isMotionReduced } from "~shared/motion/preference";
 import { getLanguage, subscribeLocale } from "~shared/locale/preference";
-import type { PanelMessage } from "~features/record/management-messages";
+import type { PanelMessage } from "~shared/locale/messages";
 import * as stylex from "@stylexjs/stylex";
 import { colorVars, radiusVars } from "@bolerish/tokens/semantic.stylex";
 import { createSelectionSurface } from "~features/selection/surface";
@@ -20,14 +20,12 @@ let unsubscribeLocale: (() => void) | undefined;
 let disposeHighlightTheme: (() => void) | undefined;
 let disposeToolbarTheme: (() => void) | undefined;
 let statusCount = 0;
-let statusHasUndo = false;
 let statusError: PanelMessage | null = null;
 
 let _highlightEl: HTMLDivElement | null = null;
 let _statusBarEl: HTMLDivElement | null = null;
 export function mountSelectionUI(onClose: () => void, onUndo: () => void): void {
   statusCount = 0;
-  statusHasUndo = false;
   statusError = null;
   _highlightEl = buildHighlightOverlay();
   document.documentElement.appendChild(_highlightEl);
@@ -65,7 +63,6 @@ export function unmountSelectionUI(): void {
   unsubscribeLocale?.();
   unsubscribeLocale = undefined;
   statusCount = 0;
-  statusHasUndo = false;
   statusError = null;
   _highlightEl?.remove();
   _highlightEl = null;
@@ -93,9 +90,8 @@ export function updateHighlight(target: HTMLElement | null): void {
   });
 }
 
-export function updateStatusBarContent(count: number, hasUndo: boolean): void {
+export function updateStatusBarContent(count: number): void {
   statusCount = count;
-  statusHasUndo = hasUndo;
   statusError = null;
   renderToolbar?.();
 }
@@ -148,7 +144,6 @@ function buildStatusBar(onClose: () => void, onUndo: () => void): HTMLDivElement
       root.render(
         createElement(ToolbarView, {
           count: statusCount,
-          hasUndo: statusHasUndo,
           error: statusError,
           portalContainer: surface,
           onUndo,

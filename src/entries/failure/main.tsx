@@ -3,7 +3,7 @@ import { Button } from "@bolerish/ui/button";
 import "~shared/styles/global.css";
 import { initializeLocale, getLanguage, subscribeLocale } from "~shared/locale/preference";
 import logo from "~assets/logo.png";
-import { getPanelMessage } from "~features/record/management-messages";
+import { getPanelMessage } from "~shared/locale/messages";
 import "~shared/styles/preferred-theme";
 import * as stylex from "@stylexjs/stylex";
 import { typo } from "@bolerish/tokens/semantic.stylex";

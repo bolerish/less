@@ -40,10 +40,10 @@ function App() {
   }, [locale, t.documentTitle]);
 
   return (
-    <main className={["welcome", stylex.props(styles.root).className].join(" ")}>
-      <div className={["welcome-content", stylex.props(styles.content).className].join(" ")}>
+    <main {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.content)}>
         {/* Header */}
-        <div className={["welcome-header", stylex.props(styles.header).className].join(" ")}>
+        <div {...stylex.props(styles.header)}>
           <div className={["welcome-brand", stylex.props(styles.brand).className].join(" ")}>
             <img src={wxtLogo} alt="" width={32} />
             <Heading level={1} size="page" className="welcome-title">
@@ -61,7 +61,7 @@ function App() {
         </div>
 
         {error ? <p role="alert">{message("panel_language_error")}</p> : null}
-        <Separator className="welcome-divider" xstyle={styles.divider} />
+        <Separator xstyle={styles.divider} />
 
         {import.meta.env.BROWSER === "chrome" ? (
           <Banner size="md" xstyle={styles.notice}>
@@ -95,29 +95,18 @@ function App() {
             const shortcut = STEP_SHORTCUTS[i];
             return (
               <TimelineItem key={step.title}>
-                <TimelineIndicator className="welcome-step-indicator">{i + 1}</TimelineIndicator>
-                <TimelineContent className="welcome-step-content">
+                <TimelineIndicator>{i + 1}</TimelineIndicator>
+                <TimelineContent>
                   <TimelineTitle>{step.title}</TimelineTitle>
                   <TimelineDescription>{step.description}</TimelineDescription>
                   {shortcut && step.kbdLabel && (
-                    <div
-                      className={["welcome-shortcut", stylex.props(styles.shortcut).className].join(
-                        " ",
-                      )}
-                    >
+                    <div {...stylex.props(styles.shortcut)}>
                       <KbdGroup>
                         {shortcut.map((key) => (
                           <Kbd key={key}>{key}</Kbd>
                         ))}
                       </KbdGroup>
-                      <span
-                        className={[
-                          "welcome-shortcut-label",
-                          stylex.props(styles.shortcutLabel).className,
-                        ].join(" ")}
-                      >
-                        {step.kbdLabel}
-                      </span>
+                      <span {...stylex.props(styles.shortcutLabel)}>{step.kbdLabel}</span>
                     </div>
                   )}
                   {i === 2 && import.meta.env.BROWSER === "chrome" ? (

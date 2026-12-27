@@ -1,7 +1,7 @@
 import { getLanguage } from "~shared/locale/preference";
 import { createRoot, type Root } from "react-dom/client";
 import PanelView from "./view";
-import { getPanelMessage } from "~features/record/management-messages";
+import { getPanelMessage } from "~shared/locale/messages";
 import * as stylex from "@stylexjs/stylex";
 import { colorVars, radiusVars, shadowVars, motionVars } from "@bolerish/tokens/semantic.stylex";
 import { getSurfaceProps } from "~shared/styles/surface";

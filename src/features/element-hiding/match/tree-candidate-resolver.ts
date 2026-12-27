@@ -59,7 +59,8 @@ export function resolveTopTreeCandidate(
   const next = scored[1];
 
   if (top === undefined || top.score <= 0) return null;
-  if (next !== undefined && next.score === top.score) return null;
+  // Repeated buttons and labels look alike. One wins only by a neighbor text the others lack.
+  if (next !== undefined && top.score - next.score < SIBLING_FINGERPRINT_SCORE) return null;
 
   return top;
 }

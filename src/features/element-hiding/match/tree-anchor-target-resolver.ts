@@ -44,7 +44,7 @@ function resolveTopScored(scores: Map<HTMLElement, number>): HTMLElement[] {
   const top = sorted[0];
   const next = sorted[1];
   if (top === undefined || top[1] <= 0) return [];
-  if (next !== undefined && next[1] === top[1]) return [];
+  if (next !== undefined && top[1] - next[1] < IDENTITY_SCORE) return [];
   return [top[0]];
 }
 

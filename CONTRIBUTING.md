@@ -54,6 +54,7 @@ submission. A passing build does not establish the behavior below.
 | Hiding the last tall item preserves an existing scrollbar gutter without adding one to short pages            | `pnpm verify:panel`                                                   | The fixture enables classic scrollbars; overlay scrollbars do not reserve space               |
 | Every item enters the same bottom preview; switches retain pane geometry/list scroll; targets center above it | `pnpm verify:panel`                                                   | Fixed targets stay in place; short-page limits clamp scrolling                                |
 | Panel OFF/ON preserves width; preview works while OFF and removes backdrop blur                               | `pnpm verify:panel`, `verify-page-scroll.ts`                          | Exercise the reported site's saved items                                                      |
+| A saved item that left the page hides nothing else; a slightly changed item is still found                    | `pnpm verify:matching`                                                | Real pages repeat identical items; review the reported website                                |
 | Hiding is applied before reveal and remains correct on navigation/cache changes                               | `pnpm verify:preload`                                                 | Verify the reported website; local fixtures do not cover every site                           |
 | Five languages retain keys/placeholders and supported product claims                                          | `pnpm verify:copy`, `pnpm verify:locale`                              | Review natural wording in each changed language; key parity does not prove fluency            |
 | Toolbar launch and failure lifecycle remain correct                                                           | `pnpm verify:toolbar`, `pnpm verify:failure`                          | Fixture API checks do not establish Firefox runtime behavior                                  |
@@ -80,6 +81,7 @@ Browser checks require a fresh build and the Chrome executable:
 pnpm build
 pnpm verify:panel --chromium "/path/to/Google Chrome"
 pnpm verify:preload --chromium "/path/to/Google Chrome"
+pnpm verify:matching --chromium "/path/to/Google Chrome"
 pnpm verify:failure --chromium "/path/to/Google Chrome"
 ```
 

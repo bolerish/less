@@ -36,6 +36,9 @@ const museum = card("Museum extends summer hours", "Visitors can stay until ten 
 const harbor = card("Harbor festival sells out", "Organizers add a second weekend of concerts");
 const library = card("Library lends garden tools", "Members may borrow spades and ladders");
 const ad = '<div><canvas width="300" height="90"></canvas></div>';
+// A duration label whose hidden words appear in textContent only.
+const labeled = (story: string) =>
+  story.replace("</p>", "</p><button>1:05 <span hidden>minutes</span> video</button>");
 const withShare = (story: string) => story.replace("</p>", "</p><button>Share</button>");
 
 const cases: Case[] = [
@@ -73,6 +76,13 @@ const cases: Case[] = [
     target: { selector: "#stories > div", index: 1 },
     changed: list(bridge, museum, harbor),
     hiddenAfterChange: ["Museum extends summer hours"],
+  },
+  {
+    name: "unchanged label with hidden words stays hidden",
+    saved: list(bridge, labeled(museum), harbor),
+    target: { selector: "button", index: 0 },
+    changed: list(bridge, labeled(museum), harbor),
+    hiddenAfterChange: ["1:05 minutes video"],
   },
   {
     name: "moved card is found",
@@ -187,7 +197,7 @@ try {
   async function startSelection(): Promise<void> {
     await waitFor(() =>
       worker.evaluate(async () => {
-        const message = { type: "SET_SELECTION_ENABLED", enabled: true };
+        const message = { type: "TOGGLE_SELECTION" };
         for (const tab of await chrome.tabs.query({})) {
           const response = await chrome.tabs
             .sendMessage(tab.id!, message, { frameId: 0 })

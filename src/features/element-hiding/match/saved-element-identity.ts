@@ -72,9 +72,18 @@ function hasSavedText(element: Element, savedText: string): boolean {
     normalizeTextPreview(element.textContent),
   ];
   if (texts.some((text) => text != null && isSimilarText(text, savedText))) return true;
-  // Preload CSS may already hide the element. Its text then includes parts that were never visible.
+  // Preload CSS may already hide the element. Its text then includes words that were never visible.
   const isRendered = element.getClientRects().length > 0;
-  return !isRendered && ` ${texts[1] ?? ""} `.includes(` ${savedText} `);
+  return !isRendered && hasWordsInOrder(element.textContent ?? "", savedText);
+}
+
+function hasWordsInOrder(text: string, savedText: string): boolean {
+  const words = text.toLowerCase().trim().split(/\s+/);
+  let position = 0;
+  return savedText
+    .toLowerCase()
+    .split(" ")
+    .every((word) => (position = words.indexOf(word, position) + 1) > 0);
 }
 
 const isDistinctiveText = (text: string): boolean =>

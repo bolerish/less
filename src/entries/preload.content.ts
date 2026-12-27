@@ -35,7 +35,6 @@ async function injectPreloadCSS(ctx: ContentScriptContext): Promise<void> {
   holdStyle.textContent = ":root, :root * { visibility: hidden !important; }";
   let revealed = false;
   let finished = false;
-  let cancelled = false;
   let timer: number | undefined;
   const cleanups: (() => void)[] = [];
 
@@ -47,7 +46,6 @@ async function injectPreloadCSS(ctx: ContentScriptContext): Promise<void> {
   }
 
   function cancel(): void {
-    cancelled = true;
     finish();
   }
 
@@ -74,7 +72,6 @@ async function injectPreloadCSS(ctx: ContentScriptContext): Promise<void> {
 
   try {
     timer = window.setTimeout(reveal, FIRST_DISPLAY_TIMEOUT_MS);
-    cleanups.push(() => window.clearTimeout(timer));
     cleanups.push(ctx.onInvalidated(cancel));
     cleanups.push(subscribeSiteHidingEnabled(origin, cancel));
     const handleCacheChange: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
@@ -128,7 +125,6 @@ async function injectPreloadCSS(ctx: ContentScriptContext): Promise<void> {
     if (
       !css ||
       finished ||
-      cancelled ||
       ctx.isInvalid ||
       window.location.href !== url ||
       document.getElementById("__veil_preload__")

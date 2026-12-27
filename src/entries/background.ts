@@ -42,19 +42,6 @@ function isContentPortMessage(v: unknown): v is ContentPortMessage {
   return typeof v === "object" && v !== null && "type" in v;
 }
 
-let allCSSCache: Record<string, string[]> | null = null;
-
-async function getCache(): Promise<Record<string, string[]>> {
-  allCSSCache = await loadAllCSSCache();
-  return allCSSCache;
-}
-
-async function persistCache(): Promise<void> {
-  if (allCSSCache !== null) {
-    await saveAllCSSCache(allCSSCache);
-  }
-}
-
 function extractCSSForURL(
   cache: Record<string, string[]>,
   origin: string,
@@ -116,23 +103,17 @@ export default defineBackground(() => {
         url: browser.runtime.getURL("/welcome.html"),
       });
     }
-    void loadAllCSSCache().then((cache) => {
-      allCSSCache = cache;
-    });
+    void loadAllCSSCache();
   });
 
   browser.runtime.onStartup.addListener(() => {
-    void loadAllCSSCache().then((cache) => {
-      allCSSCache = cache;
-    });
+    void loadAllCSSCache();
   });
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (Object.keys(changes).some((key) => key === CSS_ALL_KEY || key.includes("hiding-enabled:")))
       storageRevision++;
-    if (!(CSS_ALL_KEY in changes)) return;
-    allCSSCache = (changes[CSS_ALL_KEY].newValue as Record<string, string[]>) ?? {};
   });
 
   browser.webNavigation.onHistoryStateUpdated.addListener(({ tabId, url, frameId }) => {
@@ -151,7 +132,7 @@ export default defineBackground(() => {
           const snapshot = storageRevision;
           // eslint-disable-next-line no-await-in-loop -- A changed snapshot must be read again before injection.
           const [cache, enabled, frame] = await Promise.all([
-            getCache(),
+            loadAllCSSCache(),
             getSiteHidingEnabled(u.origin),
             browser.webNavigation.getFrame({ tabId, frameId: 0 }),
           ]);
@@ -201,7 +182,7 @@ export default defineBackground(() => {
             added = true;
             const entry = buildRecordEntry(record);
             if (entry) {
-              const cache = await getCache();
+              const cache = await loadAllCSSCache();
               const { origin, path, search } = record.pageContext;
               const key =
                 record.scope === "site-layout"
@@ -209,14 +190,12 @@ export default defineBackground(() => {
                   : pageCSSCacheKey(origin, path, search);
               const existing = cache[key] ?? [];
               if (!existing.some((e) => parseEntrySelector(e) === record.cssSelector)) {
-                allCSSCache = { ...cache, [key]: [...existing, entry] };
-                await persistCache();
+                await saveAllCSSCache({ ...cache, [key]: [...existing, entry] });
               }
             }
             port.postMessage({ msgId, ok: true });
             void browser.runtime.sendMessage({ type: "HIDDEN_ITEMS_CHANGED" }).catch(() => {});
           } catch {
-            allCSSCache = null;
             if (added) await deleteRecord(record.id);
             port.postMessage({ msgId, ok: false });
           }
@@ -232,7 +211,6 @@ export default defineBackground(() => {
               await removeManagedRecords(record.pageContext.origin, [id]);
               await syncSiteTabs(record.pageContext.origin);
             }
-            allCSSCache = null;
             port.postMessage({ msgId, ok: true });
             void browser.runtime.sendMessage({ type: "HIDDEN_ITEMS_CHANGED" }).catch(() => {});
           } catch {
@@ -318,10 +296,8 @@ export default defineBackground(() => {
               await saveAllCSSCache(cache);
               throw error;
             }
-            allCSSCache = null;
             port.postMessage({ msgId: msg.msgId, ok: true });
           } catch {
-            allCSSCache = null;
             port.postMessage({ msgId: msg.msgId, ok: false });
           }
         });

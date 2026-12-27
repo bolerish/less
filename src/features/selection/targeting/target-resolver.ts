@@ -6,7 +6,6 @@ import {
   hasMeaningfulOwnText,
   hasMeaningfulSelectionAttributes,
   isIgnorableEmptyElement,
-  isIframeElement,
   isLargeViewportWrapperElement,
   isMeaninglessWrapperElement,
   hasVisibleBorder,
@@ -158,5 +157,3 @@ function unwrapTarget(element: HTMLElement): HTMLElement {
 
   return current;
 }
-
-export { isIframeElement };

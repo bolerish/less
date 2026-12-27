@@ -4,7 +4,7 @@ import {
   type ManagedRecord,
   type ManagementRequest,
 } from "~features/record/management";
-import type { PanelMessage } from "~features/record/management-messages";
+import type { PanelMessage } from "~shared/locale/messages";
 
 export function useHiddenItems(origin: string) {
   const [records, setRecords] = useState<ManagedRecord[] | null>(null);

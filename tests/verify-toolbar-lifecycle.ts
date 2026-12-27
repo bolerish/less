@@ -140,14 +140,7 @@ for (const [engine, bundle] of [
     "matching activation/focus cannot cancel this tab's click",
   );
   let releaseFrame: (() => void) | undefined;
-  getFrame = async (tabId) => {
-    await new Promise<void>((done) => {
-      releaseFrame = done;
-    });
-    return { url: tabs.get(tabId)!.url };
-  };
   receiver = () => new Promise(() => {});
-  getFrame = async (tabId) => ({ url: tabs.get(tabId)!.url });
   click();
   await drain();
   emit("update", 1, { status: "loading" });

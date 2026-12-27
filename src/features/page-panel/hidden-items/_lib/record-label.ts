@@ -1,5 +1,5 @@
 import type { ManagedRecord } from "~features/record/management";
-import type { getPanelMessage } from "~features/record/management-messages";
+import type { getPanelMessage } from "~shared/locale/messages";
 
 export function getRecordLabel(record: ManagedRecord, message: typeof getPanelMessage) {
   const tag = record.target.tagName.toLowerCase();

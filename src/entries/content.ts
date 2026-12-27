@@ -186,11 +186,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
       return;
     }
 
-    if (
-      message.type === "TOGGLE_PAGE_PANEL" ||
-      message.type === "TOGGLE_SELECTION" ||
-      message.type === "SET_SELECTION_ENABLED"
-    ) {
+    if (message.type === "TOGGLE_PAGE_PANEL" || message.type === "TOGGLE_SELECTION") {
       if (
         (message.requestId !== undefined && typeof message.requestId !== "string") ||
         (message.url !== undefined && typeof message.url !== "string") ||
@@ -212,7 +208,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
         typeof message.expiresAt === "number" ? message.expiresAt : Date.now() + 5000;
       const requestId = message.requestId ?? crypto.randomUUID();
       let settled = false;
-      const respond = (response: { ok: boolean; cancelled?: boolean; error?: string }) => {
+      const respond = (response: { ok: boolean; cancelled?: boolean }) => {
         if (settled) return;
         settled = true;
         if (!response.ok && hold && selectionHold === hold) releaseSelectionHold();
@@ -251,24 +247,6 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
               respond({ ok: true });
               return;
             }
-            if (message.type === "SET_SELECTION_ENABLED") {
-              if (message.origin && message.origin !== window.location.origin) {
-                respond({
-                  ok: false,
-                  error: "The current page changed. Try again on the current site.",
-                });
-              } else if (message.enabled && !hidingEnabled) {
-                respond({
-                  ok: false,
-                  error: "Hiding is paused for this site. Enable it in the Less panel first.",
-                });
-              } else {
-                if (message.enabled) startSelectionMode();
-                else stopSelectionMode();
-                respond({ ok: true });
-              }
-              return;
-            }
             if (selectionActive) {
               panel.close();
               stopSelectionMode();
@@ -276,14 +254,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
             panel.toggle();
             respond({ ok: true });
           })
-          .catch(() =>
-            respond({
-              ok: false,
-              ...(message.type === "SET_SELECTION_ENABLED"
-                ? { error: "Selection could not start on this page. Reload it and try again." }
-                : {}),
-            }),
-          );
+          .catch(() => respond({ ok: false }));
       return true;
     }
 
@@ -307,11 +278,6 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
 
     if (message.type === "GET_UNDO_COUNT") {
       sendResponse({ count: getUndoCount() });
-      return true;
-    }
-
-    if (message.type === "RESTORE_LAST") {
-      void restoreLastHidden().then(() => sendResponse({ count: getUndoCount() }));
       return true;
     }
   };

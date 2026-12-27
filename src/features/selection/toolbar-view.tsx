@@ -12,13 +12,12 @@ import { Button } from "@bolerish/ui/button";
 import { Kbd, KbdGroup } from "@bolerish/ui/kbd";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@bolerish/ui/tooltip";
 import { ArrowCounterClockwiseIcon, ArrowFatUpIcon, XIcon } from "@phosphor-icons/react";
-import type { PanelMessage } from "~features/record/management-messages";
+import type { PanelMessage } from "~shared/locale/messages";
 import { useLanguage } from "~shared/locale/use-locale";
 import { usePanelMessage } from "~shared/locale/use-panel-message";
 
 interface ToolbarViewProps {
   count: number;
-  hasUndo: boolean;
   error: PanelMessage | null;
   portalContainer: HTMLElement;
   onUndo: () => void;
@@ -26,14 +25,7 @@ interface ToolbarViewProps {
 }
 
 // Mirrors the surface of the upcoming @bolerish/ui FloatingToolbar; replace once it ships.
-export function ToolbarView({
-  count,
-  hasUndo,
-  error,
-  portalContainer,
-  onUndo,
-  onClose,
-}: ToolbarViewProps) {
+export function ToolbarView({ count, error, portalContainer, onUndo, onClose }: ToolbarViewProps) {
   // The hook re-renders on language changes; React Compiler would otherwise reuse stale copy.
   const message = usePanelMessage();
   const actions = [
@@ -43,7 +35,7 @@ export function ToolbarView({
       Icon: ArrowCounterClockwiseIcon,
       keys: ["Ctrl", "Shift", "Z"],
       shortcut: "Control+Shift+Z",
-      visible: hasUndo,
+      visible: count > 0,
       onClick: onUndo,
     },
     {

@@ -1,4 +1,4 @@
-import type { getPanelMessage } from "~features/record/management-messages";
+import type { getPanelMessage } from "~shared/locale/messages";
 
 export function getHiddenCount(
   count: number,

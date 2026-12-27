@@ -116,9 +116,6 @@
   "panel_save_error": {
     "message": "Could not save changes. Try again."
   },
-  "panel_selection_error": {
-    "message": "Could not start selection. Reload the page and try again."
-  },
   "panel_preference_error": {
     "message": "Could not change hiding. Try again."
   },

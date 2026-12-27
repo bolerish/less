@@ -7,8 +7,6 @@ export const MatchStrategySchema = z.enum([
   "ANCHOR",
 ]);
 
-export type MatchStrategy = z.infer<typeof MatchStrategySchema>;
-
 export const AnchorRelationSchema = z.enum([
   "self",
   "parent",
@@ -18,8 +16,6 @@ export const AnchorRelationSchema = z.enum([
   "previousSibling",
   "nextSibling",
 ]);
-
-export type AnchorRelation = z.infer<typeof AnchorRelationSchema>;
 
 const SiblingNodeSchema = z.object({
   tag: z.string(),

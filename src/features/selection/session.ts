@@ -45,7 +45,6 @@ let hoveredEl: HTMLElement | null = null;
 let baseEl: HTMLElement | null = null;
 let shiftPressed = false;
 const ancestorTrail: HTMLElement[] = [];
-let sessionHiddenCount = 0;
 const undoStack: Array<{ element: HTMLElement; recordId: string }> = [];
 
 export function getUndoCount(): number {
@@ -55,7 +54,6 @@ export function getUndoCount(): number {
 export function startSelectionMode(): void {
   if (selectionActive) return;
   selectionActive = true;
-  sessionHiddenCount = 0;
   undoStack.length = 0;
 
   mountSelectionUI(stopSelectionMode, () => void restoreLastHidden());
@@ -101,8 +99,7 @@ export function reconcileUndoStack(retainedIds: string[]): void {
   for (let i = undoStack.length - 1; i >= 0; i--) {
     if (!retained.has(undoStack[i].recordId)) undoStack.splice(i, 1);
   }
-  sessionHiddenCount = undoStack.length;
-  updateStatusBarContent(sessionHiddenCount, undoStack.length > 0);
+  updateStatusBarContent(undoStack.length);
 }
 
 export async function restoreLastHidden(): Promise<void> {
@@ -110,7 +107,6 @@ export async function restoreLastHidden(): Promise<void> {
   if (!last) return;
   removePreloadCSSForElement(last.element);
   restoreHiddenElement(last.element);
-  sessionHiddenCount = Math.max(0, sessionHiddenCount - 1);
   try {
     const response = await portRequest<{ ok: boolean }>({
       type: "DELETE_RECORD",
@@ -120,12 +116,11 @@ export async function restoreLastHidden(): Promise<void> {
     invalidateRecordCache();
   } catch {
     undoStack.push(last);
-    sessionHiddenCount++;
     applyHiddenElement(last.element);
     updateStatusBarError("panel_selection_restore_error");
     return;
   }
-  updateStatusBarContent(sessionHiddenCount, undoStack.length > 0);
+  updateStatusBarContent(undoStack.length);
 }
 
 function handlePointerMove(event: PointerEvent): void {
@@ -225,13 +220,11 @@ async function hideAndSave(element: HTMLElement): Promise<void> {
     if (!response.ok) throw new Error("Could not save hidden item");
     await reconcileCSSSelector(record, element);
     invalidateRecordCache();
-    sessionHiddenCount++;
     undoStack.push({ element, recordId: record.id });
-    updateStatusBarContent(sessionHiddenCount, undoStack.length > 0);
+    updateStatusBarContent(undoStack.length);
   } catch {
     restoreHiddenElement(element);
     updateStatusBarError("panel_selection_save_error");
-    return;
   }
 }
 

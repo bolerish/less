@@ -561,8 +561,126 @@ try {
   console.log(
     "PASS real Chrome: welcome/failure fallback and sync, selection toolbar and feedback use shared theme",
   );
+  await verifyThemeObservation();
   await action();
   await theme("light");
+  // Watching the page costs a hit test per change on pages without a background, so it must stop with the UI.
+  async function verifyThemeObservation() {
+    const session = await activeContext.newCDPSession(site);
+    const contexts: { id: number; origin: string }[] = [];
+    session.on("Runtime.executionContextCreated", ({ context }) => contexts.push(context));
+    await session.send("Runtime.enable");
+    const contextId = contexts.find(({ origin }) => origin === `chrome-extension://${id}`)?.id;
+    assert(contextId, "content script context exists");
+    async function evaluateContent<T>(fn: () => T): Promise<T> {
+      const result = await session.send("Runtime.evaluate", {
+        contextId,
+        expression: `(${fn.toString()})()`,
+        returnByValue: true,
+      });
+      assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
+      return result.result.value;
+    }
+    type Probe = typeof globalThis & { themeProbe: { observers: Set<unknown>; hitTests: number } };
+    await evaluateContent(() => {
+      const probe = { observers: new Set<unknown>(), hitTests: 0 };
+      (globalThis as Probe).themeProbe = probe;
+      const { observe, disconnect } = MutationObserver.prototype;
+      MutationObserver.prototype.observe = function (target, options) {
+        if (options?.attributeFilter?.includes("data-theme")) probe.observers.add(this);
+        observe.call(this, target, options);
+      };
+      MutationObserver.prototype.disconnect = function () {
+        probe.observers.delete(this);
+        disconnect.call(this);
+      };
+      const elementsFromPoint = document.elementsFromPoint.bind(document);
+      document.elementsFromPoint = (x, y) => {
+        probe.hitTests++;
+        return elementsFromPoint(x, y);
+      };
+    });
+    const observers = () => evaluateContent(() => (globalThis as Probe).themeProbe.observers.size);
+    // The selection check above hides #target, so give the page its own full-screen background.
+    await site.evaluate(() => {
+      const layer = document.createElement("div");
+      layer.id = "background-layer";
+      layer.style.cssText = "position:fixed;inset:0";
+      document.body.append(layer);
+    });
+    const paint = (color: string) =>
+      site.evaluate((color) => {
+        document.getElementById("background-layer")!.style.background = color;
+      }, color);
+
+    await store("less:theme", "page");
+    await waitFor(
+      async () =>
+        !(await site.locator("[data-less-panel], [data-less-ui], [data-less-corner]").count()),
+      "all Less UI, including the exit glow, is gone",
+    );
+    await evaluateContent(() => {
+      (globalThis as Probe).themeProbe.hitTests = 0;
+    });
+    await site.evaluate(async () => {
+      const layer = document.getElementById("background-layer")!;
+      for (let i = 0; i < 20; i++) {
+        layer.style.opacity = String(1 - i / 100);
+        await new Promise(requestAnimationFrame);
+      }
+    });
+    assert.equal(
+      await evaluateContent(() => (globalThis as Probe).themeProbe.hitTests),
+      0,
+      "page changes cost no theme work while Less UI is closed",
+    );
+
+    for (const [closed, open, closedTheme, openTheme] of [
+      ["#111", "#fff", "dark", "light"],
+      ["#fff", "#111", "light", "dark"],
+      ["#111", "#fff", "dark", "light"],
+    ]) {
+      await paint(closed);
+      await action();
+      await waitFor(() => site.locator("[data-less-panel]").count(), "panel after closed change");
+      assert.equal(
+        await panel((dialog) => dialog.dataset.theme),
+        closedTheme,
+        "panel opens with a theme the page changed to while Less was closed",
+      );
+      assert.equal(await observers(), 1, "one page observer while the panel is open");
+      await paint(open);
+      await theme(openTheme);
+      await action();
+      await waitFor(
+        async () => !(await site.locator("[data-less-panel]").count()),
+        "panel closed after theme change",
+      );
+      assert.equal(await observers(), 0, "closing the panel stops page observation");
+    }
+
+    const toggleSelection = () =>
+      worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        await chrome.tabs.sendMessage(tab.id!, { type: "TOGGLE_SELECTION" }, { frameId: 0 });
+      });
+    await paint("#111");
+    await toggleSelection();
+    await waitFor(() => site.locator("[data-less-ui]").count(), "toolbar after closed change");
+    assert.equal(await toolbarTheme(), "dark", "toolbar opens with the current page theme");
+    assert.equal(await observers(), 1, "selection surfaces share one page observer");
+    await paint("#fff");
+    await waitFor(async () => (await toolbarTheme()) === "light", "toolbar follows the page");
+    await site.keyboard.press("Escape");
+    await waitFor(async () => (await observers()) === 0, "selection exit stops page observation");
+
+    await site.evaluate(() => document.getElementById("background-layer")!.remove());
+    await store("less:theme", "light");
+    await session.detach();
+    console.log(
+      "PASS real Chrome: page observed only while Less UI is open, current theme on every reopen",
+    );
+  }
   async function zoom(factor: number) {
     await worker.evaluate(
       async ({ url, factor }) => {

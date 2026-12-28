@@ -8,6 +8,8 @@ import {
 let hasPage = false;
 let changedPageElement: Element | undefined;
 const listeners = new Set<() => void>();
+let startWatching: (() => void) | undefined;
+let stopWatching: (() => void) | undefined;
 
 export function isThemeDark(): boolean {
   const preference = getThemePreference();
@@ -19,8 +21,9 @@ export function isThemeDark(): boolean {
 
 export function subscribeTheme(listener: () => void): () => void {
   listeners.add(listener);
+  if (listeners.size === 1) startWatching?.();
   return () => {
-    listeners.delete(listener);
+    if (listeners.delete(listener) && listeners.size === 0) stopWatching?.();
   };
 }
 
@@ -46,14 +49,26 @@ export async function initializeTheme(page: boolean): Promise<() => void> {
       notify();
     }
   });
-  if (page)
+  // Watching the whole page is expensive on busy pages, so do it only while Less UI is open.
+  startWatching = () => {
+    dark = isThemeDark();
+    if (!page) return;
     observer.observe(document.documentElement, {
       attributes: true,
       childList: true,
       subtree: true,
       attributeFilter: ["class", "style", "data-theme", "data-color-scheme"],
     });
+  };
+  stopWatching = () => {
+    observer.disconnect();
+    // Unobserved changes would make this stale; the next read must prefer what is on screen.
+    changedPageElement = undefined;
+  };
+  if (listeners.size > 0) startWatching();
   return () => {
+    startWatching = undefined;
+    stopWatching = undefined;
     observer.disconnect();
     media.removeEventListener("change", notify);
     unsubscribe();

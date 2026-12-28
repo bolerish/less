@@ -9,9 +9,10 @@ export function isLegacyCSSSelector(selector: string): boolean {
   return /(?:^|[\s>+~,(])\.[\w-]|(?<=[a-z0-9_-])\.[\w-]/.test(selector);
 }
 
-export function removePreloadCSSForElement(element: HTMLElement): void {
+export function removePreloadCSSForElement(element: HTMLElement): boolean {
   const style = document.getElementById("__veil_preload__") as HTMLStyleElement | null;
-  if (!style?.sheet) return;
+  if (!style?.sheet) return false;
+  let isRemoved = false;
   for (let i = style.sheet.cssRules.length - 1; i >= 0; i--) {
     try {
       if (
@@ -23,24 +24,28 @@ export function removePreloadCSSForElement(element: HTMLElement): void {
         )
       ) {
         style.sheet.deleteRule(i);
+        isRemoved = true;
       }
     } catch {
       // invalid selector
     }
   }
+  return isRemoved;
 }
 
 // The cached rule hides whatever the saved selector matches, before matching can reject it.
-export function releaseUnmatchedPreloadCSS(record: HiddenElementRecord): void {
-  if (!record.cssSelector) return;
+export function releaseUnmatchedPreloadCSS(record: HiddenElementRecord): boolean {
+  if (!record.cssSelector) return false;
+  let isReleased = false;
   try {
     for (const element of document.querySelectorAll<HTMLElement>(record.cssSelector)) {
       // An empty box shows nothing yet. Keep it hidden so late content does not flash.
-      if (hasVisibleContent(element)) removePreloadCSSForElement(element);
+      if (hasVisibleContent(element) && removePreloadCSSForElement(element)) isReleased = true;
     }
   } catch {
     // invalid selector
   }
+  return isReleased;
 }
 
 export function hidesVisibleContent(selector: string): boolean {

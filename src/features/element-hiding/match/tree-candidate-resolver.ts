@@ -2,10 +2,9 @@ import type { HiddenElementRecord, MatchInputs } from "~features/record/schema";
 import {
   deriveAttributeFingerprints,
   deriveClassTokens,
-  deriveDescendantAttributeFingerprints,
-  deriveFullTextFingerprint,
 } from "~features/record/derivation/record-match-signal-derivation";
 
+import type { ElementReadings } from "./element-readings";
 import { computeTextMatchScore } from "./text-match-score";
 
 type TreeInput = NonNullable<MatchInputs["tree"]>;
@@ -67,9 +66,10 @@ function hasMatchingParents(element: HTMLElement, tree: TreeInput): boolean {
 export function resolveTopTreeCandidate(
   candidates: readonly HTMLElement[],
   record: HiddenElementRecord,
+  readings: ElementReadings,
 ): Candidate | null {
   const scored = candidates
-    .map((el) => ({ element: el, score: computeScore(el, record) }))
+    .map((el) => ({ element: el, score: computeScore(el, record, readings) }))
     .sort((a, b) => b.score - a.score);
 
   const top = scored[0];
@@ -96,7 +96,11 @@ function hasMatchingFingerprint(
   );
 }
 
-function computeScore(el: HTMLElement, record: HiddenElementRecord): number {
+function computeScore(
+  el: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): number {
   const tree = record.matchInputs.tree;
   if (tree === undefined) return 0;
 
@@ -126,22 +130,19 @@ function computeScore(el: HTMLElement, record: HiddenElementRecord): number {
   if (
     computeOverlap(
       tree.targetFingerprint.attributeFingerprints,
-      deriveDescendantAttributeFingerprints(el),
+      readings.readDescendantAttributeFingerprints(el),
     ) > 0
   ) {
     score += DESCENDANT_ATTR_FINGERPRINT_SCORE;
   }
-  if (computeOverlap(tree.childTagSummary, deriveChildTags(el)) > 0) {
+  if (computeOverlap(tree.childTagSummary, readings.readChildTags(el.parentElement ?? el)) > 0) {
     score += CHILD_TAG_SCORE;
   }
 
-  score += computeOuterSiblingScore(el, tree.outerSiblingContexts);
-  score += computeTextMatchScore(
-    normalizeText(el.innerText || el.textContent),
-    record.target.displayText,
-  );
+  score += computeOuterSiblingScore(el, tree.outerSiblingContexts, readings);
+  score += computeTextMatchScore(readings.readText(el), record.target.displayText);
 
-  const idx = deriveRelativeIndex(el);
+  const idx = readings.readRelativeIndex(el);
   if (idx !== undefined) {
     if (tree.relativeIndex === idx) score += EXACT_INDEX_SCORE;
     else if (Math.abs(tree.relativeIndex - idx) === 1) score += ADJACENT_INDEX_SCORE;
@@ -150,32 +151,43 @@ function computeScore(el: HTMLElement, record: HiddenElementRecord): number {
   return score;
 }
 
-function computeOuterSiblingScore(el: HTMLElement, contexts: OuterSiblingContext[]): number {
-  return contexts.reduce((acc, ctx) => acc + computeSiblingContextScore(el, ctx), 0);
+function computeOuterSiblingScore(
+  el: HTMLElement,
+  contexts: OuterSiblingContext[],
+  readings: ElementReadings,
+): number {
+  return contexts.reduce((acc, ctx) => acc + computeSiblingContextScore(el, ctx, readings), 0);
 }
 
-function computeSiblingContextScore(el: HTMLElement, ctx: OuterSiblingContext): number {
+function computeSiblingContextScore(
+  el: HTMLElement,
+  ctx: OuterSiblingContext,
+  readings: ElementReadings,
+): number {
   const ancestor = resolveAncestor(el, ctx.ancestorDepth);
   if (ancestor === null) return 0;
   return (
-    computeSiblingNodeScore(ancestor.previousElementSibling, ctx.previousSibling) +
-    computeSiblingNodeScore(ancestor.nextElementSibling, ctx.nextSibling)
+    computeSiblingNodeScore(ancestor.previousElementSibling, ctx.previousSibling, readings) +
+    computeSiblingNodeScore(ancestor.nextElementSibling, ctx.nextSibling, readings)
   );
 }
 
-function computeSiblingNodeScore(sibling: Element | null, stored: SiblingNode | null): number {
+function computeSiblingNodeScore(
+  sibling: Element | null,
+  stored: SiblingNode | null,
+  readings: ElementReadings,
+): number {
   if (!(sibling instanceof HTMLElement) || stored === null) return 0;
   if (sibling.tagName.toLowerCase() !== stored.tag) return 0;
 
   const fingerprintScore =
-    stored.fingerprint !== "" &&
-    deriveFullTextFingerprint(sibling.innerText || sibling.textContent) === stored.fingerprint
+    stored.fingerprint !== "" && readings.readTextFingerprint(sibling) === stored.fingerprint
       ? SIBLING_FINGERPRINT_SCORE
       : 0;
 
   return (
     SIBLING_TAG_SCORE +
-    computeTextMatchScore(normalizeText(sibling.innerText || sibling.textContent), stored.text) +
+    computeTextMatchScore(readings.readText(sibling), stored.text) +
     fingerprintScore
   );
 }
@@ -189,27 +201,4 @@ function resolveAncestor(el: HTMLElement, depth: number): HTMLElement | null {
 function computeOverlap(a: readonly string[], b: readonly string[]): number {
   const setB = new Set(b);
   return a.reduce((n, t) => n + (setB.has(t) ? 1 : 0), 0);
-}
-
-function deriveChildTags(el: HTMLElement): string[] {
-  const parent = el.parentElement ?? el;
-  return Array.from(
-    new Set(Array.from(parent.children).map((c) => c.tagName.toLowerCase())),
-  ).sort();
-}
-
-function deriveRelativeIndex(el: HTMLElement): number | undefined {
-  const parent = el.parentElement;
-  if (!parent) return undefined;
-  const siblings = Array.from(parent.children).filter(
-    (c): c is HTMLElement => c instanceof HTMLElement && c.tagName === el.tagName,
-  );
-  const idx = siblings.indexOf(el);
-  return idx < 0 ? undefined : idx;
-}
-
-function normalizeText(value: string | null): string | undefined {
-  if (!value) return undefined;
-  const v = value.replace(/\s+/g, " ").trim();
-  return v.length === 0 ? undefined : v;
 }

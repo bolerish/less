@@ -1,5 +1,6 @@
 import type { HiddenElementRecord } from "~features/record/schema";
 
+import { createElementReadings, type ElementReadings } from "./element-readings";
 import {
   isPositionalSelector,
   isSavedElement,
@@ -20,11 +21,12 @@ export type MatchResult =
 export function resolveMatchedElement(
   documentRef: Document,
   record: HiddenElementRecord,
+  readings: ElementReadings = createElementReadings(),
 ): MatchResult {
   for (const strategy of record.matchPlan) {
     switch (strategy) {
       case "CSS_SELECTOR": {
-        const result = matchByCSSSelector(documentRef, record);
+        const result = matchByCSSSelector(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
@@ -34,12 +36,12 @@ export function resolveMatchedElement(
         break;
       }
       case "STRUCTURE": {
-        const result = matchByStructure(documentRef, record);
+        const result = matchByStructure(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
       case "ANCHOR": {
-        const result = matchByAnchor(documentRef, record);
+        const result = matchByAnchor(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
@@ -52,13 +54,18 @@ export function resolveMatchedElement(
   return { status: "unmatched" };
 }
 
-function matchByCSSSelector(documentRef: Document, record: HiddenElementRecord): MatchResult {
+function matchByCSSSelector(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
   if (!record.cssSelector) return { status: "unmatched" };
   try {
     const matched = documentRef.querySelectorAll<HTMLElement>(record.cssSelector);
     if (
       matched.length === 1 &&
-      (!isPositionalSelector(record.cssSelector) || isSavedElementInPlace(matched[0], record))
+      (!isPositionalSelector(record.cssSelector) ||
+        isSavedElementInPlace(matched[0], record, readings))
     )
       return { status: "matched", matchedElement: matched[0] };
   } catch {
@@ -88,29 +95,41 @@ function matchByUniqueAttribute(documentRef: Document, record: HiddenElementReco
   return { status: "unmatched" };
 }
 
-function matchByStructure(documentRef: Document, record: HiddenElementRecord): MatchResult {
+function matchByStructure(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
   const candidates = resolveTreeCandidateElements(documentRef, record).filter((el) =>
-    isSavedElement(el, record),
+    isSavedElement(el, record, readings),
   );
-  if (candidates.length === 0) return matchInsideNewWrapper(documentRef, record);
+  if (candidates.length === 0) return matchInsideNewWrapper(documentRef, record, readings);
   if (candidates.length === 1) return { status: "matched", matchedElement: candidates[0] };
 
-  const top = resolveTopTreeCandidate(candidates, record);
+  const top = resolveTopTreeCandidate(candidates, record, readings);
   if (top === null) return { status: "unmatched" };
   return { status: "matched", matchedElement: top.element };
 }
 
-function matchInsideNewWrapper(documentRef: Document, record: HiddenElementRecord): MatchResult {
+function matchInsideNewWrapper(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
   const wrapped = resolveWrappedTreeCandidates(documentRef, record).filter(({ element, wrapper }) =>
-    isSavedElementInWrapper(element, wrapper, record),
+    isSavedElementInWrapper(element, wrapper, record, readings),
   );
   if (wrapped.length !== 1) return { status: "unmatched" };
   return { status: "matched", matchedElement: wrapped[0].element };
 }
 
-function matchByAnchor(documentRef: Document, record: HiddenElementRecord): MatchResult {
-  const candidates = resolveTreeAnchorTargetElements(documentRef, record);
-  if (candidates.length !== 1 || !isSavedElement(candidates[0], record))
+function matchByAnchor(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
+  const candidates = resolveTreeAnchorTargetElements(documentRef, record, readings);
+  if (candidates.length !== 1 || !isSavedElement(candidates[0], record, readings))
     return { status: "unmatched" };
   return { status: "matched", matchedElement: candidates[0] };
 }

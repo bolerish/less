@@ -1,10 +1,7 @@
 import type { HiddenElementRecord } from "~features/record/schema";
-import { deriveTargetPresentation } from "~features/record/derivation/record-presentation-derivation";
-import {
-  deriveClassTokens,
-  normalizeTextPreview,
-} from "~features/record/derivation/record-match-signal-derivation";
+import { deriveClassTokens } from "~features/record/derivation/record-match-signal-derivation";
 
+import type { ElementReadings } from "./element-readings";
 import { hasTimeWords, removeTimeWords } from "./relative-time-words";
 
 const MIN_COMPARABLE_LETTERS = 8;
@@ -14,18 +11,26 @@ const MEDIA_SELECTOR = "img, picture, video, audio, canvas, svg, iframe, object,
 
 // Similar surroundings are shared by every card in a list, so they never prove which card this is.
 // The element's own text or an attribute that was unique on the page when it was saved does.
-export function isSavedElement(element: HTMLElement, record: HiddenElementRecord): boolean {
+export function isSavedElement(
+  element: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): boolean {
   if (hasSavedUniqueAttribute(element, record)) return true;
   const savedText = getIdentifyingText(record);
   if (savedText !== null) {
-    if (isTimeLabel(savedText) && isTimeLabel(element.textContent ?? ""))
-      if (isBetweenSavedNeighbors(element, record)) return true;
-    if (!hasSavedText(element, savedText)) return false;
+    if (
+      isTimeLabel(savedText) &&
+      isTimeLabel(element.textContent ?? "") &&
+      isBetweenSavedNeighbors(element, record, readings)
+    )
+      return true;
+    if (!hasSavedText(element, savedText, readings)) return false;
     // Many items on a page can say "Share" or "0:57", so the item it belongs to must match too.
-    return isDistinctiveText(savedText) || hasSavedDistinctiveNeighbor(element, record);
+    return isDistinctiveText(savedText) || hasSavedDistinctiveNeighbor(element, record, readings);
   }
   // Icons and empty boxes carry no identity. Accept one only where nothing around it changed.
-  return isUnlabeledLikeSaved(element, record) && hasSavedSurroundings(element, record);
+  return isUnlabeledLikeSaved(element, record) && hasSavedSurroundings(element, record, readings);
 }
 
 // Finds an item that the site has put inside a new wrapper, one level deeper than it was saved.
@@ -33,12 +38,13 @@ export function isSavedElementInWrapper(
   element: HTMLElement,
   wrapper: HTMLElement,
   record: HiddenElementRecord,
+  readings: ElementReadings,
 ): boolean {
   const savedText = getIdentifyingText(record);
   return (
     savedText !== null &&
-    hasSavedText(element, savedText) &&
-    isBetweenSavedNeighbors(wrapper, record)
+    hasSavedText(element, savedText, readings) &&
+    isBetweenSavedNeighbors(wrapper, record, readings)
   );
 }
 
@@ -47,10 +53,14 @@ export function isPositionalSelector(selector: string): boolean {
   return selector.includes(":nth-of-type(") || selector.includes(" > ");
 }
 
-export function isSavedElementInPlace(element: HTMLElement, record: HiddenElementRecord): boolean {
+export function isSavedElementInPlace(
+  element: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): boolean {
   // An ad place stays hidden while the ad inside it changes.
   if (getIdentifyingText(record) === null) return isUnlabeledLikeSaved(element, record);
-  return isSavedElement(element, record);
+  return isSavedElement(element, record, readings);
 }
 
 export function hasVisibleContent(element: HTMLElement): boolean {
@@ -83,18 +93,10 @@ function hasSavedUniqueAttribute(element: HTMLElement, record: HiddenElementReco
   });
 }
 
-function hasSavedText(element: Element, savedText: string): boolean {
+function hasSavedText(element: Element, savedText: string, readings: ElementReadings): boolean {
   if (!(element instanceof HTMLElement)) return false;
-  const texts = [
-    deriveTargetPresentation(element).displayText,
-    normalizeTextPreview(element.textContent),
-  ];
-  if (
-    texts.some(
-      (text) =>
-        text != null && (isSimilarText(text, savedText) || isSameTextAtNewTime(text, savedText)),
-    )
-  )
+  const texts = readings.readComparableTexts(element);
+  if (texts.some((text) => isSimilarText(text, savedText) || isSameTextAtNewTime(text, savedText)))
     return true;
   // Preload CSS may already hide the element. Its text then includes words that were never visible.
   const isRendered = element.getClientRects().length > 0;
@@ -167,37 +169,49 @@ function isUnlabeledLikeSaved(element: HTMLElement, record: HiddenElementRecord)
   return savedClasses.some((token) => classes.has(token));
 }
 
-function hasSavedSurroundings(element: HTMLElement, record: HiddenElementRecord): boolean {
+function hasSavedSurroundings(
+  element: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): boolean {
   const tree = record.matchInputs.tree;
   if (tree === undefined || tree.outerSiblingContexts.length === 0) return false;
   const sameTagSiblings = Array.from(element.parentElement?.children ?? []).filter(
     (child) => child.tagName === element.tagName,
   );
   if (sameTagSiblings.indexOf(element) !== tree.relativeIndex) return false;
-  return pairSavedNeighbors(element, record).every(isSameNeighbor);
+  return pairSavedNeighbors(element, record).every((pair) => isSameNeighbor(pair, readings));
 }
 
-function hasSavedDistinctiveNeighbor(element: HTMLElement, record: HiddenElementRecord): boolean {
+function hasSavedDistinctiveNeighbor(
+  element: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): boolean {
   const pairs = pairSavedNeighbors(element, record).filter((pair) =>
     isDistinctiveText(pair.savedText),
   );
   // Farther neighbors belong to other items. The nearest ones describe the item around the target.
   const nearestDepth = Math.min(...pairs.map((pair) => pair.depth));
   const nearestPairs = pairs.filter((pair) => pair.depth === nearestDepth);
-  return nearestPairs.length === 0 || nearestPairs.some(isSameNeighbor);
+  return nearestPairs.length === 0 || nearestPairs.some((pair) => isSameNeighbor(pair, readings));
 }
 
 // Stronger than one familiar neighbor: every text next to the item is the saved one.
-function isBetweenSavedNeighbors(element: HTMLElement, record: HiddenElementRecord): boolean {
+function isBetweenSavedNeighbors(
+  element: HTMLElement,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): boolean {
   const pairs = pairSavedNeighbors(element, record);
   const nearestPairs = pairs.filter((pair) => pair.depth === pairs[0].depth);
-  return nearestPairs.length > 0 && nearestPairs.every(isSameNeighbor);
+  return nearestPairs.length > 0 && nearestPairs.every((pair) => isSameNeighbor(pair, readings));
 }
 
 type NeighborPair = { depth: number; current: Element | null; savedText: string };
 
-const isSameNeighbor = ({ current, savedText }: NeighborPair): boolean =>
-  current !== null && hasSavedText(current, savedText);
+const isSameNeighbor = ({ current, savedText }: NeighborPair, readings: ElementReadings): boolean =>
+  current !== null && hasSavedText(current, savedText, readings);
 
 function pairSavedNeighbors(element: HTMLElement, record: HiddenElementRecord): NeighborPair[] {
   const contexts = record.matchInputs.tree?.outerSiblingContexts ?? [];

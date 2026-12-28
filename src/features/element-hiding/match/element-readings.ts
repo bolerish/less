@@ -5,6 +5,8 @@ import {
 } from "~features/record/derivation/record-match-signal-derivation";
 import { deriveTargetPresentation } from "~features/record/derivation/record-presentation-derivation";
 
+import { createComparableText, type ComparableText } from "./comparable-text";
+
 export type ElementReadings = ReturnType<typeof createElementReadings>;
 
 // Remembers what matching reads from each element, so records can share one reading.
@@ -12,7 +14,8 @@ export type ElementReadings = ReturnType<typeof createElementReadings>;
 // DOM or CSS write. Hiding one element can change the rendered text of any other.
 export function createElementReadings() {
   const texts = new Map<HTMLElement, string | undefined>();
-  const comparableTextsByElement = new Map<HTMLElement, string[]>();
+  const comparableTextsByElement = new Map<HTMLElement, ComparableText[]>();
+  const comparableTextsByValue = new Map<string, ComparableText>();
   const textFingerprints = new Map<HTMLElement, string | undefined>();
   const descendantFingerprints = new Map<Element, string[]>();
   const childTags = new Map<Element, string[]>();
@@ -25,16 +28,28 @@ export function createElementReadings() {
     return text;
   }
 
+  function readComparableText(text: string): ComparableText {
+    let comparableText = comparableTextsByValue.get(text);
+    if (comparableText === undefined) {
+      comparableText = createComparableText(text);
+      comparableTextsByValue.set(text, comparableText);
+    }
+    return comparableText;
+  }
+
   return {
     readText,
+    readComparableText,
     // The label or text a record would save for this element, and its text including hidden words.
-    readComparableTexts(element: HTMLElement): string[] {
+    readComparableTexts(element: HTMLElement): ComparableText[] {
       let comparableTexts = comparableTextsByElement.get(element);
       if (comparableTexts === undefined) {
         comparableTexts = [
           deriveTargetPresentation(element, readText).displayText,
           normalizeTextPreview(element.textContent),
-        ].filter((text) => text != null);
+        ]
+          .filter((text) => text != null)
+          .map(readComparableText);
         comparableTextsByElement.set(element, comparableTexts);
       }
       return comparableTexts;

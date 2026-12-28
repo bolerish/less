@@ -1,12 +1,11 @@
 import type { HiddenElementRecord } from "~features/record/schema";
 import { deriveClassTokens } from "~features/record/derivation/record-match-signal-derivation";
 
+import { isSameTextAtNewTime, isSimilarText } from "./comparable-text";
 import type { ElementReadings } from "./element-readings";
 import { hasTimeWords, removeTimeWords } from "./relative-time-words";
 
-const MIN_COMPARABLE_LETTERS = 8;
 const MIN_DISTINCTIVE_LETTERS = 24;
-const MIN_TEXT_SIMILARITY = 0.5;
 const MEDIA_SELECTOR = "img, picture, video, audio, canvas, svg, iframe, object, embed";
 
 // Similar surroundings are shared by every card in a list, so they never prove which card this is.
@@ -100,7 +99,8 @@ function hasSavedUniqueAttribute(element: HTMLElement, record: HiddenElementReco
 function hasSavedText(element: Element, savedText: string, readings: ElementReadings): boolean {
   if (!(element instanceof HTMLElement)) return false;
   const texts = readings.readComparableTexts(element);
-  if (texts.some((text) => isSimilarText(text, savedText) || isSameTextAtNewTime(text, savedText)))
+  const saved = readings.readComparableText(savedText);
+  if (texts.some((text) => isSimilarText(text, saved) || isSameTextAtNewTime(text, saved)))
     return true;
   // Preload CSS may already hide the element. Its text then includes words that were never visible.
   const isRendered = element.getClientRects().length > 0;
@@ -120,51 +120,11 @@ function hasWordsInOrder(text: string, savedText: string): boolean {
 
 const splitWords = (text: string): string[] => text.toLowerCase().trim().split(/\s+/);
 
-// "2 hours ago Florida" and "yesterday Florida" are one label read on two days.
-function isSameTextAtNewTime(text: string, savedText: string): boolean {
-  if (!hasTimeWords(savedText)) return false;
-  const lastingText = removeSpaces(removeTimeWords(savedText));
-  return lastingText !== "" && removeSpaces(removeTimeWords(text)) === lastingText;
-}
-
 const isTimeLabel = (text: string): boolean =>
   hasTimeWords(text) && removeTimeWords(text).trim() === "";
 
 const isDistinctiveText = (text: string): boolean =>
-  keepLetters(text).length >= MIN_DISTINCTIVE_LETTERS;
-
-function isSimilarText(text: string, savedText: string): boolean {
-  const letters = keepLetters(text);
-  const savedLetters = keepLetters(savedText);
-  // "4h ago" and "28" differ from their neighbors only in the digits.
-  if (savedLetters.length < MIN_COMPARABLE_LETTERS)
-    return removeSpaces(text) === removeSpaces(savedText);
-  return computeSimilarity(letters, savedLetters) >= MIN_TEXT_SIMILARITY;
-}
-
-// Counters, dates and prices change between visits, so only letters are compared.
-const keepLetters = (text: string): string => text.toLowerCase().replace(/[^\p{L}]/gu, "");
-const removeSpaces = (text: string): string => text.toLowerCase().replace(/\s/g, "");
-
-// Dice coefficient over letter triples: 1 for equal texts, 0 for texts that share no triple.
-function computeSimilarity(a: string, b: string): number {
-  const triples = splitTriples(a);
-  const savedTriples = splitTriples(b);
-  const remaining = new Map<string, number>();
-  for (const triple of triples) remaining.set(triple, (remaining.get(triple) ?? 0) + 1);
-
-  let shared = 0;
-  for (const triple of savedTriples) {
-    const count = remaining.get(triple) ?? 0;
-    if (count === 0) continue;
-    remaining.set(triple, count - 1);
-    shared++;
-  }
-  return (2 * shared) / (triples.length + savedTriples.length);
-}
-
-const splitTriples = (text: string): string[] =>
-  Array.from({ length: Math.max(0, text.length - 2) }, (_, i) => text.slice(i, i + 3));
+  text.replace(/[^\p{L}]/gu, "").length >= MIN_DISTINCTIVE_LETTERS;
 
 function isUnlabeledLikeSaved(element: HTMLElement, record: HiddenElementRecord): boolean {
   const savedClasses = record.matchInputs.tree?.targetFingerprint.classTokens ?? [];

@@ -44,7 +44,8 @@ export function isSavedElementInWrapper(
   return (
     savedText !== null &&
     hasSavedText(element, savedText, readings) &&
-    isBetweenSavedNeighbors(wrapper, record, readings)
+    // Menus repeat a link for small screens, often one level deeper and beside the same neighbor.
+    isBetweenSavedNeighbors(wrapper, record, readings, 2)
   );
 }
 
@@ -197,15 +198,23 @@ function hasSavedDistinctiveNeighbor(
   return nearestPairs.length === 0 || nearestPairs.some((pair) => isSameNeighbor(pair, readings));
 }
 
-// Stronger than one familiar neighbor: every text next to the item is the saved one.
+// Stronger than one familiar neighbor: every text beside the item is the saved one, and so are the
+// texts beside its parents up to the given number of levels.
 function isBetweenSavedNeighbors(
   element: HTMLElement,
   record: HiddenElementRecord,
   readings: ElementReadings,
+  levels = 1,
 ): boolean {
   const pairs = pairSavedNeighbors(element, record);
-  const nearestPairs = pairs.filter((pair) => pair.depth === pairs[0].depth);
-  return nearestPairs.length > 0 && nearestPairs.every((pair) => isSameNeighbor(pair, readings));
+  const depths = Array.from(new Set(pairs.map((pair) => pair.depth)));
+  const nearestDepths = new Set(depths.slice(0, levels));
+  return (
+    pairs.length > 0 &&
+    pairs
+      .filter((pair) => nearestDepths.has(pair.depth))
+      .every((pair) => isSameNeighbor(pair, readings))
+  );
 }
 
 type NeighborPair = { depth: number; current: Element | null; savedText: string };

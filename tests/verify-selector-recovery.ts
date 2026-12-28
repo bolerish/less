@@ -175,10 +175,13 @@ try {
       { key: key(path), origin },
     );
     await page.goto(origin + path);
-    await page.waitForFunction(() => document.documentElement.dataset.uiPending === "true");
     if (path === "/ui-delay") {
       await page.waitForFunction(() => document.getElementById("target")?.style.display === "none");
-      assert.equal(await page.getAttribute("html", "data-ui-pending"), "true");
+      assert.equal(
+        await page.getAttribute("html", "data-ui-pending"),
+        null,
+        "hiding finishes without requesting the UI",
+      );
       const response = await worker.evaluate(async () => {
         for (const tab of await chrome.tabs.query({})) {
           try {
@@ -194,6 +197,7 @@ try {
         throw new Error("No fixture content receiver");
       });
       assert.equal(response.ok, true, "First panel request waits for UI readiness");
+      assert.equal(await page.getAttribute("html", "data-ui-pending"), "false");
       await page.locator("[data-less-panel]").waitFor({ state: "attached" });
       await assertEventually(async () => {
         const { nodes } = await cdp.send("Accessibility.getFullAXTree");
@@ -229,7 +233,6 @@ try {
       }
       await page.waitForFunction(() => document.documentElement.dataset.readPending === "false");
     }
-    await page.waitForFunction(() => document.documentElement.dataset.uiPending === "false");
     if (path === "/startup-off") {
       await page.evaluate(() =>
         document.getElementById("target")!.setAttribute("data-changed", "yes"),

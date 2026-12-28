@@ -5,6 +5,7 @@ type Target = HiddenElementRecord["target"];
 
 export function deriveTargetPresentation(
   element: HTMLElement,
+  readText = (el: HTMLElement): string | null | undefined => el.innerText || el.textContent,
 ): Pick<Target, "contentKind" | "displayText"> {
   let representative: Element = element;
   if (!element.matches("iframe, video, img, object, embed")) {
@@ -27,7 +28,7 @@ export function deriveTargetPresentation(
       representative.getAttribute("alt"),
   );
   if (label) return { contentKind, displayText: label };
-  const text = normalizeTextPreview(element.innerText || element.textContent);
+  const text = normalizeTextPreview(readText(element));
   if (text) return { contentKind, displayText: text };
   if (representative.matches("iframe, object, embed")) {
     const source = representative.getAttribute("src") || representative.getAttribute("data");

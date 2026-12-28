@@ -36,13 +36,30 @@ export function resolveTreeCandidateElements(
   const tree = record.matchInputs.tree;
   if (tree === undefined) return [];
 
-  return Array.from(documentRef.querySelectorAll<HTMLElement>(record.target.tagName)).filter(
-    (el) => {
-      return (
-        hasMatchingFingerprint(el.parentElement, tree.parent) &&
-        hasMatchingFingerprint(el.parentElement?.parentElement ?? null, tree.grandParent)
-      );
-    },
+  return Array.from(documentRef.querySelectorAll<HTMLElement>(record.target.tagName)).filter((el) =>
+    hasMatchingParents(el, tree),
+  );
+}
+
+// An element that fills its parent alone, where that parent now stands in the saved place.
+export function resolveWrappedTreeCandidates(
+  documentRef: Document,
+  record: HiddenElementRecord,
+): { element: HTMLElement; wrapper: HTMLElement }[] {
+  const tree = record.matchInputs.tree;
+  if (tree === undefined) return [];
+
+  const elements = documentRef.querySelectorAll<HTMLElement>(`${record.target.tagName}:only-child`);
+  return Array.from(elements).flatMap((element) => {
+    const wrapper = element.parentElement;
+    return wrapper !== null && hasMatchingParents(wrapper, tree) ? [{ element, wrapper }] : [];
+  });
+}
+
+function hasMatchingParents(element: HTMLElement, tree: TreeInput): boolean {
+  return (
+    hasMatchingFingerprint(element.parentElement, tree.parent) &&
+    hasMatchingFingerprint(element.parentElement?.parentElement ?? null, tree.grandParent)
   );
 }
 
@@ -59,7 +76,8 @@ export function resolveTopTreeCandidate(
   const next = scored[1];
 
   if (top === undefined || top.score <= 0) return null;
-  if (next !== undefined && next.score === top.score) return null;
+  // Repeated buttons and labels look alike. One wins only by a neighbor text the others lack.
+  if (next !== undefined && top.score - next.score < SIBLING_FINGERPRINT_SCORE) return null;
 
   return top;
 }

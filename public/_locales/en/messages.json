@@ -335,6 +335,18 @@
   "panel_failure_settings_retry": {
     "message": "Could not open settings. Try again"
   },
+  "panel_release_1_2_4_title": {
+    "message": "Hiding is more accurate"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "When an item you hid is gone from a page, Less is much less likely to hide a similar one instead."
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "An item whose content changed a lot may show again. If it does, hide it again."
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "Pages where hidden items no longer exist now stutter less."
+  },
   "panel_release_1_2_3_title": {
     "message": "A clearer selection toolbar and update history"
   },

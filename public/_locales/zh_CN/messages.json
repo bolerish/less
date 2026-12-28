@@ -335,6 +335,18 @@
   "panel_failure_settings_retry": {
     "message": "无法打开设置，请重试"
   },
+  "panel_release_1_2_4_title": {
+    "message": "隐藏更准确了"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "当你隐藏的内容已不在页面上时，误将相似内容隐藏的情况大幅减少。"
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "内容变化较大的项目可能会重新显示。如果出现这种情况，请再次隐藏。"
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "改善了已隐藏内容不再存在的页面出现卡顿的问题。"
+  },
   "panel_release_1_2_3_title": {
     "message": "改进选择工具栏和更新记录"
   },

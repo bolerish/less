@@ -1,5 +1,6 @@
 import type { HiddenElementRecord } from "~features/record/schema";
 
+import { createElementReadings, type ElementReadings } from "./element-readings";
 import { resolveTreeAnchorTargetElements } from "./tree-anchor-target-resolver";
 import { resolveTopTreeCandidate, resolveTreeCandidateElements } from "./tree-candidate-resolver";
 
@@ -10,6 +11,7 @@ export type MatchResult =
 export function resolveMatchedElement(
   documentRef: Document,
   record: HiddenElementRecord,
+  readings: ElementReadings = createElementReadings(),
 ): MatchResult {
   for (const strategy of record.matchPlan) {
     switch (strategy) {
@@ -24,12 +26,12 @@ export function resolveMatchedElement(
         break;
       }
       case "STRUCTURE": {
-        const result = matchByStructure(documentRef, record);
+        const result = matchByStructure(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
       case "ANCHOR": {
-        const result = matchByAnchor(documentRef, record);
+        const result = matchByAnchor(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
@@ -74,18 +76,26 @@ function matchByUniqueAttribute(documentRef: Document, record: HiddenElementReco
   return { status: "unmatched" };
 }
 
-function matchByStructure(documentRef: Document, record: HiddenElementRecord): MatchResult {
+function matchByStructure(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
   const candidates = resolveTreeCandidateElements(documentRef, record);
   if (candidates.length === 0) return { status: "unmatched" };
   if (candidates.length === 1) return { status: "matched", matchedElement: candidates[0] };
 
-  const top = resolveTopTreeCandidate(candidates, record);
+  const top = resolveTopTreeCandidate(candidates, record, readings);
   if (top === null) return { status: "unmatched" };
   return { status: "matched", matchedElement: top.element };
 }
 
-function matchByAnchor(documentRef: Document, record: HiddenElementRecord): MatchResult {
-  const candidates = resolveTreeAnchorTargetElements(documentRef, record);
+function matchByAnchor(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
+  const candidates = resolveTreeAnchorTargetElements(documentRef, record, readings);
   if (candidates.length !== 1) return { status: "unmatched" };
   return { status: "matched", matchedElement: candidates[0] };
 }

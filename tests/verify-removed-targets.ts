@@ -27,6 +27,8 @@ type Case = {
   changed: string;
   // Milliseconds after opening at which a script adds the changed list.
   arrivesAfter?: number;
+  // The page also changes something else all the time, like a live ticker.
+  isBusy?: boolean;
   hiddenAfterChange: string[];
 };
 
@@ -47,6 +49,10 @@ const withTime = (story: string, time: string) =>
   story.replace("</p>", `</p><button>${time}</button>`);
 // Regular matching stops eight seconds after opening.
 const AFTER_WATCH_WINDOW_MS = 9_000;
+
+const KEEP_CHANGING = `<footer></footer><script>setInterval(() => {
+  document.querySelector("footer").replaceChildren(document.createElement("i"));
+}, 20)</script>`;
 
 const cases: Case[] = [
   {
@@ -169,6 +175,33 @@ const cases: Case[] = [
     arrivesAfter: AFTER_WATCH_WINDOW_MS,
     hiddenAfterChange: ["Museum extends summer hours"],
   },
+  // The saved place is the third one, so the saved selector matches nothing in these lists.
+  {
+    name: "card that moved up is found when the list arrives late",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, harbor),
+    arrivesAfter: AFTER_WATCH_WINDOW_MS,
+    hiddenAfterChange: ["Harbor festival sells out"],
+  },
+  {
+    name: "card that moved up is found while the page keeps changing",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, harbor),
+    arrivesAfter: 500,
+    isBusy: true,
+    hiddenAfterChange: ["Harbor festival sells out"],
+  },
+  {
+    name: "new cards stay visible while the page keeps changing",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, library),
+    arrivesAfter: 500,
+    isBusy: true,
+    hiddenAfterChange: [],
+  },
 ];
 
 let body = "";
@@ -234,6 +267,7 @@ try {
 
     const delay = scenario.arrivesAfter ?? 0;
     body = delay > 0 ? addLater(scenario.changed, delay) : scenario.changed;
+    if (scenario.isBusy) body += KEEP_CHANGING;
     await page.goto(url);
     if (scenario.hiddenAfterChange.length > 0)
       await page.waitForFunction(() => document.querySelector("[data-veil-hidden]") !== null);

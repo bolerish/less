@@ -6,12 +6,24 @@ import { hidesVisibleContent, reconcileCSSSelector } from "~features/element-hid
 
 const REAPPLY_DELAY_MS = 80;
 const REAPPLY_WINDOW_MS = 8_000;
+// Pause between matching runs on a page that keeps changing, as a multiple of what the last run took.
+const REST_PER_RUN = 10;
+const LATE_REST_PER_RUN = 100;
+const LATE_REAPPLY_DELAY_MS = 500;
+// A longer run would be felt as a freeze. Large pages and slow devices skip late runs.
+const LATE_RUN_LIMIT_MS = 100;
 
 const pendingRepairs = new Set<string>();
 const recordCache = new Map<string, HiddenElementRecord[]>();
 
 let recordGeneration = 0;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let firstChangeAt: number | null = null;
+let lastRunMs = 0;
+let lastRunElementCount = 0;
+let isRecordListEmpty = false;
+let unmatchedCount = 0;
+const matchedIds = new Set<string>();
 
 let reapplyObserver: MutationObserver | null = null;
 let reapplyStopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -23,6 +35,7 @@ let arrivalTimer: ReturnType<typeof setTimeout> | null = null;
 export function invalidateRecordCache(): void {
   recordGeneration++;
   recordCache.clear();
+  isRecordListEmpty = false;
 }
 
 export async function applyStoredHiding(reportError = false): Promise<void> {
@@ -49,8 +62,13 @@ export async function applyStoredHiding(reportError = false): Promise<void> {
       return;
     recordCache.set(cacheKey, response.records);
 
-    const matchedIds = new Set<string>();
-    applyRecordsHiding(document, response.records, (record, el) => {
+    const startedAt = performance.now();
+    isRecordListEmpty = response.records.length === 0;
+    // Later runs only look for the items that are still missing.
+    const isLate = reapplyObserver !== null && reapplyStopTimer === null;
+    if (!isLate) matchedIds.clear();
+    const records = response.records.filter(({ id }) => !matchedIds.has(id));
+    applyRecordsHiding(document, records, (record, el) => {
       matchedIds.add(record.id);
       const key = `${generation}:${record.id}`;
       if (!el.isConnected || pendingRepairs.has(key)) return;
@@ -75,9 +93,12 @@ export async function applyStoredHiding(reportError = false): Promise<void> {
         .catch((error) => console.warn("[Less] selector repair failed", error))
         .finally(() => pendingRepairs.delete(key));
     });
-    waitingSelectors = response.records.flatMap(({ id, cssSelector }) =>
+    unmatchedCount = records.filter(({ id }) => !matchedIds.has(id)).length;
+    waitingSelectors = records.flatMap(({ id, cssSelector }) =>
       cssSelector && !matchedIds.has(id) && !hidesVisibleContent(cssSelector) ? [cssSelector] : [],
     );
+    lastRunMs = performance.now() - startedAt;
+    lastRunElementCount = countElements();
   } catch (error) {
     if (reportError) throw error;
     console.warn("[Less] could not apply saved hiding", error);
@@ -88,10 +109,9 @@ export function watchAndReapplyHiding(): void {
   if (reapplyObserver) return;
 
   reapplyObserver = new MutationObserver(() => {
-    if (reapplyStopTimer !== null) {
-      if (debounceTimer !== null) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => void applyStoredHiding(), REAPPLY_DELAY_MS);
-    }
+    if (isRecordListEmpty) return;
+    if (reapplyStopTimer !== null) scheduleReapply();
+    else if (unmatchedCount > 0) scheduleLateReapply();
     // Not reset by further changes, so a page that never stops changing is still checked.
     if (waitingSelectors.length > 0)
       arrivalTimer ??= setTimeout(() => void checkArrivals(), REAPPLY_DELAY_MS);
@@ -100,16 +120,51 @@ export function watchAndReapplyHiding(): void {
   reapplyObserver.observe(document.documentElement, { childList: true, subtree: true });
   reapplyStopTimer = setTimeout(() => {
     reapplyStopTimer = null;
-    if (waitingSelectors.length === 0) stopReapplyWatcher();
+    if (unmatchedCount === 0) stopReapplyWatcher();
   }, REAPPLY_WINDOW_MS);
 }
 
+// Waits for a quiet moment, but not forever: some pages never stop changing.
+function scheduleReapply(): void {
+  const now = performance.now();
+  firstChangeAt ??= now;
+  const deadline = firstChangeAt + Math.max(REAPPLY_DELAY_MS, lastRunMs * REST_PER_RUN);
+  if (debounceTimer !== null) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(
+    () => void reapply(),
+    Math.max(0, Math.min(REAPPLY_DELAY_MS, deadline - now)),
+  );
+}
+
+// A saved item can still arrive, and only matching can find it once its selector is out of date.
+function scheduleLateReapply(): void {
+  debounceTimer ??= setTimeout(
+    () => void reapplyLate(),
+    Math.max(LATE_REAPPLY_DELAY_MS, lastRunMs * LATE_REST_PER_RUN),
+  );
+}
+
+async function reapplyLate(): Promise<void> {
+  debounceTimer = null;
+  // An endless feed can grow a lot since the last run, and matching reads all of it.
+  const expectedMs = lastRunMs * (countElements() / lastRunElementCount);
+  if (expectedMs <= LATE_RUN_LIMIT_MS) await reapply();
+}
+
+const countElements = (): number => document.getElementsByTagName("*").length;
+
 async function checkArrivals(): Promise<void> {
   arrivalTimer = null;
-  if (!waitingSelectors.some(hidesVisibleContent)) return;
+  if (waitingSelectors.some(hidesVisibleContent)) await reapply();
+}
+
+async function reapply(): Promise<void> {
+  if (debounceTimer !== null) clearTimeout(debounceTimer);
+  debounceTimer = null;
+  firstChangeAt = null;
   const observer = reapplyObserver;
   await applyStoredHiding();
-  const isSettled = reapplyStopTimer === null && waitingSelectors.length === 0;
+  const isSettled = reapplyStopTimer === null && unmatchedCount === 0;
   if (isSettled && reapplyObserver === observer) stopReapplyWatcher();
 }
 
@@ -118,6 +173,7 @@ export function stopReapplyWatcher(): void {
   debounceTimer = null;
   if (arrivalTimer !== null) clearTimeout(arrivalTimer);
   arrivalTimer = null;
+  firstChangeAt = null;
   waitingSelectors = [];
   reapplyObserver?.disconnect();
   reapplyObserver = null;

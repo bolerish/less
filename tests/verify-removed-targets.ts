@@ -275,6 +275,8 @@ try {
       "true",
       `${step}: selection saved the intended element`,
     );
+    // A page from the back/forward cache would still be in selection mode.
+    await page.keyboard.press("Escape");
   }
 
   async function goBackToKeptPage(): Promise<void> {

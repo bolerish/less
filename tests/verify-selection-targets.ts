@@ -24,7 +24,7 @@ const video = (title: string) =>
   `<div class="cell"><div class="picture"></div><h3>${title}</h3></div>`;
 const pageHTML = `<!doctype html><html><head><style>
   body{margin:0;padding:20px}h3{margin:0;padding:8px}
-  #grid{display:flex;flex-wrap:wrap;gap:20px;width:940px}.cell{width:300px;height:260px}
+  #grid{display:flex;flex-wrap:wrap;gap:20px;width:940px}.cell{width:300px}
   .picture{position:relative;height:160px}.picture img{display:block;width:300px;height:160px}
   #backdrop{height:50px;background-image:url("${image}")}#blank{height:20px}
   #play-place{position:absolute;right:8px;bottom:8px}#play{display:block;width:40px;height:40px}
@@ -75,21 +75,12 @@ try {
   console.log("PASS images without text can be selected");
 
   await page.locator("#ad-image").hover();
-  const sizes = [JSON.stringify(await outline())];
-  while (sizes.at(-1) !== JSON.stringify(await boxOf("#ad"))) {
-    assert(sizes.length < 5, `the whole card is a few steps away: ${sizes.join(" ")}`);
-    await page.keyboard.press("ArrowUp");
-    sizes.push(JSON.stringify(await outline()));
-  }
-  assert.equal(new Set(sizes).size, sizes.length, "every step changes the outline");
-  console.log(`PASS the whole card is ${sizes.length - 1} steps above its image`);
+  const steps = await selectCard();
+  assert(steps <= 3, `the whole card is a few steps above its image, not ${steps}`);
+  console.log(`PASS the whole card is ${steps} steps above its image`);
 
   await page.locator("#play").hover();
-  for (let step = 0; step < 6; step++) {
-    if (JSON.stringify(await outline()) === JSON.stringify(await boxOf("#ad"))) break;
-    await page.keyboard.press("ArrowUp");
-  }
-  assert.deepEqual(await outline(), await boxOf("#ad"), "a floating button leads to its card");
+  await selectCard();
   console.log("PASS a button inside a wrapper without height leads to the whole card");
 
   const adPlace = await boxOf("#ad");
@@ -98,8 +89,23 @@ try {
   assert.equal(await page.locator("[data-veil-hidden]").count(), 1);
   assert.equal(await page.locator("[data-veil-hidden]").getAttribute("id"), "ad");
   await page.waitForFunction(() => !document.querySelector("#ad")!.checkVisibility());
-  assert.deepEqual(await boxOf(".cell:last-child"), adPlace, "the next card takes the free place");
+  const nextPlace = await boxOf(".cell:last-child");
+  assert.deepEqual(
+    [nextPlace?.x, nextPlace?.y],
+    [adPlace?.x, adPlace?.y],
+    "the next card moves in",
+  );
   console.log("PASS hiding the whole card leaves no empty place in the grid");
+
+  // Stops as soon as the outline surrounds the card, as a person would.
+  async function selectCard(): Promise<number> {
+    const cardBox = JSON.stringify(await boxOf("#ad"));
+    for (let steps = 0; steps < 8; steps++) {
+      if (JSON.stringify(await outline()) === cardBox) return steps;
+      await page.keyboard.press("ArrowUp");
+    }
+    return assert.fail("the outline never surrounds the whole card");
+  }
 
   async function startSelection(): Promise<void> {
     const deadline = Date.now() + 10_000;

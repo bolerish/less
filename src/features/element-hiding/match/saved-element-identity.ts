@@ -22,6 +22,9 @@ export function isSavedElement(
     if (
       isTimeLabel(savedText) &&
       isTimeLabel(element.textContent ?? "") &&
+      // The label says nothing about its item, so a headline or similar text beside it must.
+      hasDistinctiveNeighbor(element, record) &&
+      hasSavedDistinctiveNeighbor(element, record, readings) &&
       isBetweenSavedNeighbors(element, record, readings)
     )
       return true;
@@ -216,6 +219,9 @@ function isBetweenSavedNeighbors(
       .every((pair) => isSameNeighbor(pair, readings))
   );
 }
+
+const hasDistinctiveNeighbor = (element: HTMLElement, record: HiddenElementRecord): boolean =>
+  pairSavedNeighbors(element, record).some((pair) => isDistinctiveText(pair.savedText));
 
 type NeighborPair = { depth: number; current: Element | null; savedText: string };
 

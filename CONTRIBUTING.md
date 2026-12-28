@@ -45,6 +45,7 @@ submission. A passing build does not establish the behavior below.
 | User requirement                                                                                              | Existing verification                                                 | Remaining judgment                                                                            |
 | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Shift previews the parent; click hides that exact target once                                                 | `pnpm verify:panel`                                                   | Exercise any reported site-specific DOM case separately                                       |
+| Images without text and whole ad cards can be selected; hiding a card leaves no empty place                   | `pnpm verify:selection`                                               | The fixture copies the structure of YouTube ads; review the reported website                  |
 | Table cells own spacing; row Buttons have no padding and retain keyboard focus without a second hover layer   | `pnpm verify:panel`                                                   | Inspect the generated hover/selected screenshots                                              |
 | Version/update entry, settings/language selection, panel layout and persistence remain available              | `pnpm verify:panel`, `pnpm verify:locale`, `pnpm verify:updates`      | Compare the approved layout with the rendered result                                          |
 | Settings icons remain visible, section text aligns with links and the header aligns with the icon column      | `pnpm verify:settings`                                                | Compare against the approved settings reference                                               |
@@ -81,6 +82,7 @@ Browser checks require a fresh build and the Chrome executable:
 ```bash
 pnpm build
 pnpm verify:panel --chromium "/path/to/Google Chrome"
+pnpm verify:selection --chromium "/path/to/Google Chrome"
 pnpm verify:preload --chromium "/path/to/Google Chrome"
 pnpm verify:removed-targets --chromium "/path/to/Google Chrome"
 pnpm verify:matching --chromium "/path/to/Google Chrome"

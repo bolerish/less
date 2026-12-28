@@ -56,8 +56,8 @@ const mutants = [
   {
     id: "root-parent",
     edits: [
-      [resolver, "    isDocumentShell(parent) ||\n", ""],
-      [resolver, "    isHideExcludedElement(parent) ||\n", ""],
+      [resolver, "isDocumentShell(parent) || ", ""],
+      [resolver, " || isHideExcludedElement(parent)", ""],
     ],
   },
   {

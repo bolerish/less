@@ -1,5 +1,9 @@
 import type { HiddenElementRecord } from "~features/record/schema";
 import { deriveClassTokens } from "~features/record/derivation/record-match-signal-derivation";
+import {
+  findSavedSection,
+  readSectionHeading,
+} from "~features/record/derivation/record-section-derivation";
 
 import { isSameTextAtNewTime, isSimilarText } from "./comparable-text";
 import type { ElementReadings } from "./element-readings";
@@ -63,7 +67,16 @@ export function isSavedElementInPlace(
 ): boolean {
   // An ad place stays hidden while the ad inside it changes.
   if (getIdentifyingText(record) === null) return isUnlabeledLikeSaved(element, record);
-  return isSavedElement(element, record, readings);
+  return isSavedSectionInPlace(element, record) || isSavedElement(element, record, readings);
+}
+
+function isSavedSectionInPlace(element: HTMLElement, record: HiddenElementRecord): boolean {
+  if (record.matchInputs.section !== undefined)
+    return findSavedSection(element.ownerDocument, record) === element;
+  // Earlier records hold only the start of the section's text, which is its heading.
+  const heading = readSectionHeading(element);
+  if (heading === undefined || !isUnlabeledLikeSaved(element, record)) return false;
+  return record.target.displayText?.toLowerCase().startsWith(`${heading.toLowerCase()} `) ?? false;
 }
 
 export function hasVisibleContent(element: HTMLElement): boolean {

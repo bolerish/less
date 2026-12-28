@@ -64,10 +64,18 @@ const AnchorNodeSchema = z.object({
   uniqueAttribute: z.nullable(UniqueAttributeInputSchema),
 });
 
+const SectionInputSchema = z.object({
+  heading: z.string(),
+  // Order among the sections on the page with the same heading.
+  index: z.number(),
+});
+
 export const MatchInputsSchema = z.object({
   uniqueAttribute: z.optional(UniqueAttributeInputSchema),
   tree: z.optional(TreeMatchInputSchema),
   treeAnchor: z.optional(z.object({ anchors: z.array(AnchorNodeSchema) })),
+  // Absent for elements that are not sections and in records from earlier versions.
+  section: z.optional(SectionInputSchema),
 });
 
 export type MatchInputs = z.infer<typeof MatchInputsSchema>;

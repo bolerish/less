@@ -335,6 +335,18 @@
   "panel_failure_settings_retry": {
     "message": "設定を開けませんでした。再試行"
   },
+  "panel_release_1_2_4_title": {
+    "message": "非表示がより正確になりました"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "非表示にした項目がページからなくなったとき、似た別の項目が代わりに隠れることが大幅に減りました。"
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "内容が大きく変わった項目は、再び表示されることがあります。その場合は、もう一度非表示にしてください。"
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "非表示にした項目がもうないページで、動作が引っかかる問題を改善しました。"
+  },
   "panel_release_1_2_3_title": {
     "message": "選択ツールと更新履歴の改善"
   },

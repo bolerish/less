@@ -335,6 +335,18 @@
   "panel_failure_settings_retry": {
     "message": "설정을 열지 못했어요. 다시 시도"
   },
+  "panel_release_1_2_4_title": {
+    "message": "숨기기가 더 정확해졌어요"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "숨긴 항목이 페이지에서 사라졌을 때 비슷한 다른 항목이 대신 숨겨지는 일을 크게 줄였어요."
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "내용이 많이 바뀐 항목은 다시 보일 수 있어요. 그럴 때는 다시 숨겨 주세요."
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "숨긴 항목이 더 이상 없는 페이지에서 멈칫하던 문제를 개선했어요."
+  },
   "panel_release_1_2_3_title": {
     "message": "선택 도구와 업데이트 기록 개선"
   },

@@ -43,6 +43,14 @@ export function releaseUnmatchedPreloadCSS(record: HiddenElementRecord): void {
   }
 }
 
+export function hidesVisibleContent(selector: string): boolean {
+  try {
+    return Array.from(document.querySelectorAll<HTMLElement>(selector)).some(hasVisibleContent);
+  } catch {
+    return false;
+  }
+}
+
 export function removePreloadCSSBySelector(selector: string): void {
   const style = document.getElementById("__veil_preload__") as HTMLStyleElement | null;
   if (!style?.sheet) return;

@@ -2,7 +2,10 @@ import { applyRecordsHiding } from "~features/element-hiding";
 import { deriveCurrentPageContext } from "~features/record/derivation/page-context-derivation";
 import type { HiddenElementRecord } from "~features/record/schema";
 import { portRequest } from "~features/record/content-port";
-import { reconcileCSSSelector } from "~features/element-hiding/preload-css";
+import { hidesVisibleContent, reconcileCSSSelector } from "~features/element-hiding/preload-css";
+
+const REAPPLY_DELAY_MS = 80;
+const REAPPLY_WINDOW_MS = 8_000;
 
 const pendingRepairs = new Set<string>();
 const recordCache = new Map<string, HiddenElementRecord[]>();
@@ -12,6 +15,10 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 let reapplyObserver: MutationObserver | null = null;
 let reapplyStopTimer: ReturnType<typeof setTimeout> | null = null;
+
+// Saved selectors that match nothing visible yet. Their cached CSS would hide whatever arrives there.
+let waitingSelectors: string[] = [];
+let arrivalTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function invalidateRecordCache(): void {
   recordGeneration++;
@@ -42,7 +49,9 @@ export async function applyStoredHiding(reportError = false): Promise<void> {
       return;
     recordCache.set(cacheKey, response.records);
 
+    const matchedIds = new Set<string>();
     applyRecordsHiding(document, response.records, (record, el) => {
+      matchedIds.add(record.id);
       const key = `${generation}:${record.id}`;
       if (!el.isConnected || pendingRepairs.has(key)) return;
       pendingRepairs.add(key);
@@ -66,6 +75,9 @@ export async function applyStoredHiding(reportError = false): Promise<void> {
         .catch((error) => console.warn("[Less] selector repair failed", error))
         .finally(() => pendingRepairs.delete(key));
     });
+    waitingSelectors = response.records.flatMap(({ id, cssSelector }) =>
+      cssSelector && !matchedIds.has(id) && !hidesVisibleContent(cssSelector) ? [cssSelector] : [],
+    );
   } catch (error) {
     if (reportError) throw error;
     console.warn("[Less] could not apply saved hiding", error);
@@ -76,17 +88,37 @@ export function watchAndReapplyHiding(): void {
   if (reapplyObserver) return;
 
   reapplyObserver = new MutationObserver(() => {
-    if (debounceTimer !== null) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => void applyStoredHiding(), 80);
+    if (reapplyStopTimer !== null) {
+      if (debounceTimer !== null) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => void applyStoredHiding(), REAPPLY_DELAY_MS);
+    }
+    // Not reset by further changes, so a page that never stops changing is still checked.
+    if (waitingSelectors.length > 0)
+      arrivalTimer ??= setTimeout(() => void checkArrivals(), REAPPLY_DELAY_MS);
   });
 
   reapplyObserver.observe(document.documentElement, { childList: true, subtree: true });
-  reapplyStopTimer = setTimeout(stopReapplyWatcher, 8_000);
+  reapplyStopTimer = setTimeout(() => {
+    reapplyStopTimer = null;
+    if (waitingSelectors.length === 0) stopReapplyWatcher();
+  }, REAPPLY_WINDOW_MS);
+}
+
+async function checkArrivals(): Promise<void> {
+  arrivalTimer = null;
+  if (!waitingSelectors.some(hidesVisibleContent)) return;
+  const observer = reapplyObserver;
+  await applyStoredHiding();
+  const isSettled = reapplyStopTimer === null && waitingSelectors.length === 0;
+  if (isSettled && reapplyObserver === observer) stopReapplyWatcher();
 }
 
 export function stopReapplyWatcher(): void {
   if (debounceTimer !== null) clearTimeout(debounceTimer);
   debounceTimer = null;
+  if (arrivalTimer !== null) clearTimeout(arrivalTimer);
+  arrivalTimer = null;
+  waitingSelectors = [];
   reapplyObserver?.disconnect();
   reapplyObserver = null;
   if (reapplyStopTimer !== null) {

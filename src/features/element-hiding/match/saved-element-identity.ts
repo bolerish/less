@@ -5,6 +5,8 @@ import {
   normalizeTextPreview,
 } from "~features/record/derivation/record-match-signal-derivation";
 
+import { hasTimeWords, removeTimeWords } from "./relative-time-words";
+
 const MIN_COMPARABLE_LETTERS = 8;
 const MIN_DISTINCTIVE_LETTERS = 24;
 const MIN_TEXT_SIMILARITY = 0.5;
@@ -16,12 +18,28 @@ export function isSavedElement(element: HTMLElement, record: HiddenElementRecord
   if (hasSavedUniqueAttribute(element, record)) return true;
   const savedText = getIdentifyingText(record);
   if (savedText !== null) {
+    if (isTimeLabel(savedText) && isTimeLabel(element.textContent ?? ""))
+      if (isBetweenSavedNeighbors(element, record)) return true;
     if (!hasSavedText(element, savedText)) return false;
     // Many items on a page can say "Share" or "0:57", so the item it belongs to must match too.
     return isDistinctiveText(savedText) || hasSavedDistinctiveNeighbor(element, record);
   }
   // Icons and empty boxes carry no identity. Accept one only where nothing around it changed.
   return isUnlabeledLikeSaved(element, record) && hasSavedSurroundings(element, record);
+}
+
+// Finds an item that the site has put inside a new wrapper, one level deeper than it was saved.
+export function isSavedElementInWrapper(
+  element: HTMLElement,
+  wrapper: HTMLElement,
+  record: HiddenElementRecord,
+): boolean {
+  const savedText = getIdentifyingText(record);
+  return (
+    savedText !== null &&
+    hasSavedText(element, savedText) &&
+    isBetweenSavedNeighbors(wrapper, record)
+  );
 }
 
 // A positional selector names a place, and whatever moved into that place also matches it.
@@ -71,20 +89,40 @@ function hasSavedText(element: Element, savedText: string): boolean {
     deriveTargetPresentation(element).displayText,
     normalizeTextPreview(element.textContent),
   ];
-  if (texts.some((text) => text != null && isSimilarText(text, savedText))) return true;
+  if (
+    texts.some(
+      (text) =>
+        text != null && (isSimilarText(text, savedText) || isSameTextAtNewTime(text, savedText)),
+    )
+  )
+    return true;
   // Preload CSS may already hide the element. Its text then includes words that were never visible.
   const isRendered = element.getClientRects().length > 0;
   return !isRendered && hasWordsInOrder(element.textContent ?? "", savedText);
 }
 
 function hasWordsInOrder(text: string, savedText: string): boolean {
-  const words = text.toLowerCase().trim().split(/\s+/);
+  const words = splitWords(text);
+  const savedWords = splitWords(savedText);
+  // Counters and times change, so they are required only where the text holds nothing else.
+  const lastingWords = splitWords(removeTimeWords(savedText)).filter((word) => /\p{L}/u.test(word));
   let position = 0;
-  return savedText
-    .toLowerCase()
-    .split(" ")
-    .every((word) => (position = words.indexOf(word, position) + 1) > 0);
+  return (lastingWords.length > 0 ? lastingWords : savedWords).every(
+    (word) => (position = words.indexOf(word, position) + 1) > 0,
+  );
 }
+
+const splitWords = (text: string): string[] => text.toLowerCase().trim().split(/\s+/);
+
+// "2 hours ago Florida" and "yesterday Florida" are one label read on two days.
+function isSameTextAtNewTime(text: string, savedText: string): boolean {
+  if (!hasTimeWords(savedText)) return false;
+  const lastingText = removeSpaces(removeTimeWords(savedText));
+  return lastingText !== "" && removeSpaces(removeTimeWords(text)) === lastingText;
+}
+
+const isTimeLabel = (text: string): boolean =>
+  hasTimeWords(text) && removeTimeWords(text).trim() === "";
 
 const isDistinctiveText = (text: string): boolean =>
   keepLetters(text).length >= MIN_DISTINCTIVE_LETTERS;
@@ -147,6 +185,13 @@ function hasSavedDistinctiveNeighbor(element: HTMLElement, record: HiddenElement
   const nearestDepth = Math.min(...pairs.map((pair) => pair.depth));
   const nearestPairs = pairs.filter((pair) => pair.depth === nearestDepth);
   return nearestPairs.length === 0 || nearestPairs.some(isSameNeighbor);
+}
+
+// Stronger than one familiar neighbor: every text next to the item is the saved one.
+function isBetweenSavedNeighbors(element: HTMLElement, record: HiddenElementRecord): boolean {
+  const pairs = pairSavedNeighbors(element, record);
+  const nearestPairs = pairs.filter((pair) => pair.depth === pairs[0].depth);
+  return nearestPairs.length > 0 && nearestPairs.every(isSameNeighbor);
 }
 
 type NeighborPair = { depth: number; current: Element | null; savedText: string };

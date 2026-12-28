@@ -4,9 +4,14 @@ import {
   isPositionalSelector,
   isSavedElement,
   isSavedElementInPlace,
+  isSavedElementInWrapper,
 } from "./saved-element-identity";
 import { resolveTreeAnchorTargetElements } from "./tree-anchor-target-resolver";
-import { resolveTopTreeCandidate, resolveTreeCandidateElements } from "./tree-candidate-resolver";
+import {
+  resolveTopTreeCandidate,
+  resolveTreeCandidateElements,
+  resolveWrappedTreeCandidates,
+} from "./tree-candidate-resolver";
 
 export type MatchResult =
   | { status: "matched"; matchedElement: HTMLElement }
@@ -87,12 +92,20 @@ function matchByStructure(documentRef: Document, record: HiddenElementRecord): M
   const candidates = resolveTreeCandidateElements(documentRef, record).filter((el) =>
     isSavedElement(el, record),
   );
-  if (candidates.length === 0) return { status: "unmatched" };
+  if (candidates.length === 0) return matchInsideNewWrapper(documentRef, record);
   if (candidates.length === 1) return { status: "matched", matchedElement: candidates[0] };
 
   const top = resolveTopTreeCandidate(candidates, record);
   if (top === null) return { status: "unmatched" };
   return { status: "matched", matchedElement: top.element };
+}
+
+function matchInsideNewWrapper(documentRef: Document, record: HiddenElementRecord): MatchResult {
+  const wrapped = resolveWrappedTreeCandidates(documentRef, record).filter(({ element, wrapper }) =>
+    isSavedElementInWrapper(element, wrapper, record),
+  );
+  if (wrapped.length !== 1) return { status: "unmatched" };
+  return { status: "matched", matchedElement: wrapped[0].element };
 }
 
 function matchByAnchor(documentRef: Document, record: HiddenElementRecord): MatchResult {

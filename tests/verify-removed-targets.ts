@@ -25,6 +25,8 @@ type Case = {
   // The nth element matching this selector is the one the user hides.
   target: { selector: string; index: number };
   changed: string;
+  // Milliseconds after opening at which a script adds the changed list.
+  arrivesAfter?: number;
   hiddenAfterChange: string[];
 };
 
@@ -40,6 +42,11 @@ const ad = '<div><canvas width="300" height="90"></canvas></div>';
 const labeled = (story: string) =>
   story.replace("</p>", "</p><button>1:05 <span hidden>minutes</span> video</button>");
 const withShare = (story: string) => story.replace("</p>", "</p><button>Share</button>");
+
+const withTime = (story: string, time: string) =>
+  story.replace("</p>", `</p><button>${time}</button>`);
+// Regular matching stops eight seconds after opening.
+const AFTER_WATCH_WINDOW_MS = 9_000;
 
 const cases: Case[] = [
   {
@@ -121,6 +128,47 @@ const cases: Case[] = [
     changed: list(bridge, `<div>${museum}</div>`, harbor),
     hiddenAfterChange: ["Museum extends summer hours"],
   },
+  {
+    name: "button inside a new wrapper is found",
+    saved: list(withShare(bridge), withShare(museum), withShare(harbor)),
+    target: { selector: "button", index: 1 },
+    changed: list(
+      withShare(bridge),
+      withShare(museum).replace(/<button>.*<\/button>/, "<div>$&</div>"),
+      withShare(harbor),
+    ),
+    hiddenAfterChange: ["Share"],
+  },
+  {
+    name: "time label is found after the time changes",
+    saved: list(withTime(bridge, "5 hours ago"), withTime(museum, "2 hours ago")),
+    target: { selector: "button", index: 1 },
+    changed: list(withTime(bridge, "2 hours ago"), withTime(museum, "yesterday")),
+    hiddenAfterChange: ["yesterday"],
+  },
+  {
+    name: "removed time label does not hide the time of another card",
+    saved: list(withTime(bridge, "5 hours ago"), withTime(museum, "2 hours ago")),
+    target: { selector: "button", index: 1 },
+    changed: list(withTime(bridge, "2 hours ago"), museum),
+    hiddenAfterChange: [],
+  },
+  {
+    name: "new card stays visible when the list arrives late",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 1 },
+    changed: list(bridge, library, harbor),
+    arrivesAfter: AFTER_WATCH_WINDOW_MS,
+    hiddenAfterChange: [],
+  },
+  {
+    name: "unchanged card is found when the list arrives late",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 1 },
+    changed: list(bridge, museum, harbor),
+    arrivesAfter: AFTER_WATCH_WINDOW_MS,
+    hiddenAfterChange: ["Museum extends summer hours"],
+  },
 ];
 
 let body = "";
@@ -184,12 +232,14 @@ try {
       `${scenario.name}: selection saved the intended element`,
     );
 
-    body = scenario.changed;
+    const delay = scenario.arrivesAfter ?? 0;
+    body = delay > 0 ? addLater(scenario.changed, delay) : scenario.changed;
     await page.goto(url);
     if (scenario.hiddenAfterChange.length > 0)
       await page.waitForFunction(() => document.querySelector("[data-veil-hidden]") !== null);
     // Matching runs once the page is parsed and again shortly after page changes.
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(delay + 700);
+    assert((await page.locator("#stories").count()) === 1, `${scenario.name}: list is on the page`);
     assert.deepEqual(await readHiddenItems(page), scenario.hiddenAfterChange, scenario.name);
     console.log(`PASS ${scenario.name}`);
   }
@@ -212,6 +262,12 @@ try {
   await context?.close();
   await new Promise<void>((done) => server.close(() => done()));
   await rm(directory, { recursive: true, force: true });
+}
+
+function addLater(html: string, delay: number): string {
+  return `<main></main><script>setTimeout(() => {
+    document.querySelector("main").outerHTML = ${JSON.stringify(html)};
+  }, ${delay})</script>`;
 }
 
 // Reads what the visitor sees, so an item hidden only by the preload stylesheet counts too.

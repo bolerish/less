@@ -1,3 +1,4 @@
+import { findSavedSection } from "~features/record/derivation/record-section-derivation";
 import type { HiddenElementRecord } from "~features/record/schema";
 
 import { createElementReadings, type ElementReadings } from "./element-readings";
@@ -100,6 +101,9 @@ function matchByStructure(
   record: HiddenElementRecord,
   readings: ElementReadings,
 ): MatchResult {
+  const section = findSavedSection(documentRef, record);
+  if (section !== undefined) return { status: "matched", matchedElement: section };
+
   const candidates = resolveTreeCandidateElements(documentRef, record).filter((el) =>
     isSavedElement(el, record, readings),
   );

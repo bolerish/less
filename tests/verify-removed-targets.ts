@@ -25,6 +25,8 @@ type Case = {
   // The nth element matching this selector is the one the user hides.
   target: { selector: string; index: number };
   changed: string;
+  // Records from earlier versions do not name the section they hide.
+  isEarlierRecord?: boolean;
   // Milliseconds after opening at which a script adds the changed list.
   arrivesAfter?: number;
   // The page also changes something else all the time, like a live ticker.
@@ -39,6 +41,18 @@ const bridge = card("Bridge reopens after repairs", "Trains return to the northe
 const museum = card("Museum extends summer hours", "Visitors can stay until ten in the evening");
 const harbor = card("Harbor festival sells out", "Organizers add a second weekend of concerts");
 const library = card("Library lends garden tools", "Members may borrow spades and ladders");
+const shelf = (heading: string, ...items: string[]) =>
+  `<div class="shelf"><h2>${heading}</h2>${items.join("")}</div>`;
+const clips = [
+  card("Cat learns to skate", "Two minutes on a wooden ramp"),
+  card("Noodles in one pot", "Dinner is ready before the news"),
+];
+const newClips = [
+  card("Dog guards a melon", "Nobody may touch the fruit"),
+  card("Paper plane record", "It flies across the whole gym"),
+];
+const interviews = shelf("Interviews", bridge, museum);
+const newInterviews = shelf("Interviews", harbor, library);
 const ad = '<div><canvas width="300" height="90"></canvas></div>';
 // A duration label whose hidden words appear in textContent only.
 const labeled = (story: string) =>
@@ -160,6 +174,60 @@ const cases: Case[] = [
     hiddenAfterChange: [],
   },
   {
+    name: "shelf stays hidden when it holds other items",
+    saved: list(interviews, shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    changed: list(newInterviews, shelf("Short clips", ...newClips)),
+    hiddenAfterChange: ["Dog guards a melon", "Paper plane record"],
+  },
+  {
+    name: "shelf saved by an earlier version stays hidden when it holds other items",
+    saved: list(interviews, shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    isEarlierRecord: true,
+    changed: list(newInterviews, shelf("Short clips", ...newClips)),
+    hiddenAfterChange: ["Dog guards a melon", "Paper plane record"],
+  },
+  {
+    name: "shelf with other items is found after it moves",
+    saved: list(interviews, shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    changed: list(shelf("Live now", museum, library), harbor, shelf("Short clips", ...newClips)),
+    hiddenAfterChange: ["Dog guards a melon", "Paper plane record"],
+  },
+  {
+    name: "another shelf in the place of a removed shelf stays visible",
+    saved: list(interviews, shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    changed: list(newInterviews, shelf("Live now", ...newClips)),
+    hiddenAfterChange: [],
+  },
+  {
+    name: "second shelf with the same heading stays hidden and the first stays visible",
+    saved: list(shelf("Short clips", bridge, museum), shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    changed: list(
+      interviews,
+      shelf("Short clips", harbor, library),
+      shelf("Short clips", ...newClips),
+    ),
+    hiddenAfterChange: ["Dog guards a melon", "Paper plane record"],
+  },
+  {
+    name: "first shelf stays visible while the hidden second one is not on the page",
+    saved: list(shelf("Short clips", bridge, museum), shelf("Short clips", ...clips)),
+    target: { selector: ".shelf", index: 1 },
+    changed: list(shelf("Short clips", ...newClips), harbor),
+    hiddenAfterChange: [],
+  },
+  {
+    name: "new item in the place of a hidden shelf item stays visible",
+    saved: list(interviews, shelf("Short clips", ...clips)),
+    target: { selector: ".shelf > .story", index: 3 },
+    changed: list(interviews, shelf("Short clips", ...newClips)),
+    hiddenAfterChange: [],
+  },
+  {
     name: "new card stays visible when the list arrives late",
     saved: list(bridge, museum, harbor),
     target: { selector: "#stories > div", index: 1 },
@@ -256,6 +324,7 @@ try {
     await page.goto(url);
     await hideItem(scenario.target, scenario.name);
 
+    if (scenario.isEarlierRecord) await removeSavedSections();
     const delay = scenario.arrivesAfter ?? 0;
     body = delay > 0 ? addLater(scenario.changed, delay) : scenario.changed;
     if (scenario.isBusy) body += KEEP_CHANGING;
@@ -343,6 +412,34 @@ try {
     );
     assert(isRestored, "The item is shown again");
     await extensionPage.close();
+  }
+
+  async function removeSavedSections(): Promise<void> {
+    await worker.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((done, fail) => {
+        const request = indexedDB.open("veil-db");
+        request.onsuccess = () => done(request.result);
+        request.onerror = () => fail(request.error);
+      });
+      try {
+        await new Promise<void>((done, fail) => {
+          const transaction = db.transaction("records", "readwrite");
+          transaction.oncomplete = () => done();
+          transaction.onabort = () => fail(transaction.error);
+          const cursorRequest = transaction.objectStore("records").openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (cursor === null) return;
+            const record = cursor.value;
+            delete record.matchInputs.section;
+            cursor.update(record);
+            cursor.continue();
+          };
+        });
+      } finally {
+        db.close();
+      }
+    });
   }
 
   async function startSelection(): Promise<void> {

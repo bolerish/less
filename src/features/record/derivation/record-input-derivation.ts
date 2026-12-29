@@ -2,6 +2,7 @@ import type { HiddenElementRecord } from "../schema";
 import { deriveCurrentPageContext } from "./page-context-derivation";
 import { resolveCSSSelector, resolveUniqueAttributeInput } from "./record-match-signal-derivation";
 import { deriveScope } from "./record-scope-derivation";
+import { deriveSectionInput } from "./record-section-derivation";
 import { deriveTreeAnchorInput } from "./record-tree-anchor-input-derivation";
 import { deriveTreeInput } from "./record-tree-input-derivation";
 import { deriveTargetPresentation } from "./record-presentation-derivation";
@@ -13,6 +14,7 @@ export function deriveHiddenElementRecord(
   const uniqueAttribute = resolveUniqueAttributeInput(element, documentRef);
   const tree = deriveTreeInput(element);
   const treeAnchor = deriveTreeAnchorInput(element, documentRef);
+  const section = deriveSectionInput(element, tree, documentRef);
 
   const cssSelector = resolveCSSSelector(element, documentRef);
   const matchPlan = deriveMatchPlan(
@@ -39,6 +41,7 @@ export function deriveHiddenElementRecord(
       uniqueAttribute,
       tree,
       treeAnchor,
+      section,
     },
     cssSelector,
   };

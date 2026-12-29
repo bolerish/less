@@ -273,7 +273,7 @@
     "message": "Reducido"
   },
   "panel_motion_help": {
-    "message": "Se aplica a las transiciones del panel, al ocultar elementos y a las vistas previas."
+    "message": "Se aplica a las transiciones del panel y a las vistas previas."
   },
   "panel_motion_error": {
     "message": "No se pudo guardar el movimiento. Inténtalo de nuevo."

@@ -85,8 +85,8 @@ const mutants = [
     edits: [
       [
         hiding,
-        "finishHiddenElementAnimation(element);",
-        'finishHiddenElementAnimation(element);\n  element.removeAttribute("aria-hidden");',
+        "element.removeAttribute(HIDDEN_ELEMENT_ATTRIBUTE);",
+        'element.removeAttribute(HIDDEN_ELEMENT_ATTRIBUTE);\n  element.removeAttribute("aria-hidden");',
       ],
     ],
   },
@@ -100,7 +100,7 @@ const mutants = [
       ],
     ],
   },
-  { id: "fade-focusable", edits: [[hiding, "element.inert = true;", "element.inert = false;"]] },
+  { id: "hidden-focusable", edits: [[hiding, "element.inert = true;", "element.inert = false;"]] },
   {
     id: "aria-overwritten",
     edits: [

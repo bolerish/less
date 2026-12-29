@@ -273,7 +273,7 @@
     "message": "Reduced"
   },
   "panel_motion_help": {
-    "message": "Applies to panel transitions, hiding and previews."
+    "message": "Applies to panel transitions and previews."
   },
   "panel_motion_error": {
     "message": "Couldn’t save the motion setting. Try again."

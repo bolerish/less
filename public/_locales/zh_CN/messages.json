@@ -273,7 +273,7 @@
     "message": "减少"
   },
   "panel_motion_help": {
-    "message": "应用于面板切换、隐藏和预览效果。"
+    "message": "应用于面板切换和预览效果。"
   },
   "panel_motion_error": {
     "message": "无法保存动态效果设置。请重试。"

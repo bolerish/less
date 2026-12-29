@@ -651,7 +651,8 @@ try {
   });
   await site.locator("#two").click();
   await hidden("#two");
-  await site.locator("#one").click();
+  // Playwright checks for covering elements before it moves the pointer, and moving removes the cover.
+  await site.locator("#one").click({ force: true });
   await hidden("#one");
   await waitFor(async () => (await count()) === 2, "both session records saved");
   await site.keyboard.press("Escape");
@@ -921,6 +922,8 @@ try {
     () => panel((d) => d.querySelectorAll(".record").length > 0),
     "selection returns to panel",
   );
+  // Sizes read during the slide are off by a fraction of a pixel.
+  await waitFor(() => panel((d) => d.getAnimations().length === 0), "returned panel settles");
   assert.equal(await count(), 1, "one click persists exactly one record");
   assert.equal(
     await panel((d) => d.querySelectorAll(".record").length),
@@ -1649,7 +1652,7 @@ try {
   await waitFor(() => textIncludes(messages.panel_empty_title), "reset persists reload");
   await site.keyboard.press("Escape");
 
-  // Check the real focus/AX boundary during fading, preload hiding and temporary preview.
+  // Check the real focus/AX boundary after hiding, during preload hiding and temporary preview.
   await site.goto(`${origin}/accessibility`);
   await site.waitForTimeout(300);
   for (const aria of [null, "false", "true"]) {
@@ -1676,12 +1679,12 @@ try {
         return document.activeElement === e;
       }),
       false,
-      "fading hidden controls cannot receive focus",
+      "hidden controls cannot receive focus",
     );
-    const fadingTree = await session.send("Accessibility.getFullAXTree");
+    const hiddenTree = await session.send("Accessibility.getFullAXTree");
     assert(
-      !fadingTree.nodes.some((n) => !n.ignored && n.name?.value === "Hidden action"),
-      "fading hidden controls are absent from the AX tree",
+      !hiddenTree.nodes.some((n) => !n.ignored && n.name?.value === "Hidden action"),
+      "hidden controls are absent from the AX tree",
     );
     await hidden("#a11y-target");
     assert.equal(
@@ -1774,7 +1777,7 @@ try {
   siteOwnsInert = false;
   siteAria = null;
   console.log(
-    "PASS fade/preload/preview AX and focus, original absent/false/true ARIA and exact style restore",
+    "PASS hide/preload/preview AX and focus, original absent/false/true ARIA and exact style restore",
   );
 
   // These cases exercise the built content script, real selection, DB and preload CSS.

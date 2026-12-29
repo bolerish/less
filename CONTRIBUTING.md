@@ -33,6 +33,7 @@ The panel and page-scroll checks explicitly disable Chromium overlay scrollbars 
 The page-panel shell and shared header/body inset live in `src/features/page-panel/layout.tsx`.
 `view.tsx` owns the breadcrumb hierarchy and screen state; `mount.tsx` owns the native modal lifetime, backdrop dismissal and panel motion.
 Motion preferences live in `src/shared/motion/preference.ts`; the system setting is the default.
+The panel slide ignores the system setting; only `reduced` in Less turns it off.
 `src/shared/lib/page-scroll.ts` owns overlapping hiding-gutter and modal-scroll claims.
 The modal hides both page scrollbars while preserving its opening width; explicit preview navigation remains possible.
 

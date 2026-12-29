@@ -9,7 +9,7 @@ import { appendContentStyles } from "~shared/styles/content-styles";
 import { setContentHostStyles } from "~shared/lib/content-host";
 import type { HiddenItemPreview } from "~features/element-hiding/preview";
 import { isThemeDark, subscribeTheme } from "~shared/theme/_model/theme";
-import { isMotionReduced, subscribeMotionPreference } from "~shared/motion/preference";
+import { getMotionPreference, subscribeMotionPreference } from "~shared/motion/preference";
 import { lockPageScroll } from "~shared/lib/page-scroll";
 
 export const PANEL_HOST_ATTRIBUTE = "data-less-panel";
@@ -22,7 +22,6 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
   let resumeAfterSelection = false;
   let transition: Animation | null = null;
   let closing = false;
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let unsubscribePreview: (() => void) | undefined;
   let unsubscribeTheme: (() => void) | undefined;
   let unsubscribeMotion: (() => void) | undefined;
@@ -52,7 +51,6 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
     unsubscribeTheme = undefined;
     unsubscribeMotion?.();
     unsubscribeMotion = undefined;
-    reducedMotion.removeEventListener("change", syncMotion);
     dialog?.close();
     unlockPageScroll?.();
     unlockPageScroll = undefined;
@@ -64,6 +62,9 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
     if (restoreFocus && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   }
 
+  /** The panel slides even when the system asks for less motion. Only the motion setting in Less turns the slide off. */
+  const isSlideOff = (): boolean => getMotionPreference() === "reduced";
+
   function animate(opening: boolean): void {
     if (!dialog) return;
     const element = dialog;
@@ -73,7 +74,7 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
     const duration = parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
     transition?.cancel();
     transition = null;
-    if (isMotionReduced()) {
+    if (isSlideOff()) {
       if (!opening) unmount(true);
       return;
     }
@@ -102,7 +103,7 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
   }
 
   function syncMotion(): void {
-    if (isMotionReduced()) transition?.finish();
+    if (isSlideOff()) transition?.finish();
   }
 
   function close(restoreFocus = true): void {
@@ -207,7 +208,6 @@ export function createPagePanel(onSelect: () => void, preview: HiddenItemPreview
     syncTheme();
     unsubscribeTheme = subscribeTheme(syncTheme);
     unsubscribeMotion = subscribeMotionPreference(syncMotion);
-    reducedMotion.addEventListener("change", syncMotion);
     root = createRoot(container);
     root.render(
       <PanelView
@@ -278,6 +278,8 @@ const styles = stylex.create({
     overflow: "clip",
     overscrollBehavior: "contain",
     pointerEvents: "auto",
+    // The dialog takes focus while it opens and after a click on empty space. A ring around the whole panel says nothing.
+    outline: "none",
     borderBlockWidth: { default: 0, ":is([data-preview-layout='compact'] )": 1 },
     borderInlineEndWidth: { default: 0, ":is([data-preview-layout='compact'] )": 1 },
     borderInlineStartWidth: 1,

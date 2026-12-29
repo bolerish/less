@@ -879,18 +879,37 @@ try {
   await waitFor(() => panel((d) => d.getAnimations().length === 0), "rapid toggles settled");
   assert.equal(await site.locator("[data-less-panel]").count(), 1, "rapid toggles keep one panel");
   await site.emulateMedia({ reducedMotion: "reduce" });
-  const beforeReducedPanel = panelAnimations.length;
+  const slides = () =>
+    panelAnimations.filter((a) => a.type === "WebAnimation" && a.duration === 240).length;
+  const slidesBeforeReduced = slides();
   await action(site, false);
   await waitFor(
+    () => slides() === slidesBeforeReduced + 1,
+    "panel slides out with reduced system motion",
+  );
+  await waitFor(
     async () => (await site.locator("[data-less-panel]").count()) === 0,
-    "reduced motion closes the panel immediately",
+    "panel closes with reduced system motion",
   );
   await action();
   await waitFor(() => textIncludes(messages.panel_empty_title), "reduced motion reopens panel");
+  await waitFor(
+    () => slides() === slidesBeforeReduced + 2,
+    "panel slides in with reduced system motion",
+  );
+  await waitFor(() => panel((d) => d.getAnimations().length === 0), "panel entrance settles");
   assert.equal(
-    panelAnimations.slice(beforeReducedPanel).some((a) => a.type === "WebAnimation"),
-    false,
-    "reduced motion skips panel entrance and exit animations",
+    await panel((d) => {
+      const active = (d.getRootNode() as ShadowRoot).activeElement as HTMLElement;
+      d.tabIndex = -1;
+      d.focus({ focusVisible: true } as FocusOptions);
+      const outline = getComputedStyle(d).outlineStyle;
+      d.removeAttribute("tabindex");
+      active.focus();
+      return outline;
+    }),
+    "none",
+    "panel shows no focus ring of its own",
   );
   await site.emulateMedia({ reducedMotion: "no-preference" });
   await click(".select-button");
@@ -3933,6 +3952,14 @@ try {
   assert.equal(iframeAuthority.ok, false, "iframe management rejected despite matching origin");
   await site.setViewportSize({ width: 1100, height: 800 });
   await site.emulateMedia({ reducedMotion: "reduce" });
+  // The page keeps its scroll lock until the panel has slid out.
+  async function closePanel() {
+    await click(".panel-header button:last-child");
+    await waitFor(
+      async () => (await site.locator("[data-less-panel]").count()) === 0,
+      "panel closed and page scroll released",
+    );
+  }
   const beforeGutterCount = await count();
   await site.goto(`${origin}/scrollbar-tall`);
   await action();
@@ -3940,7 +3967,7 @@ try {
     () => panel((d) => !!d.querySelector(".select-button:not([disabled])")),
     "scrollbar fixture ready",
   );
-  await click(".panel-header button:last-child");
+  await closePanel();
   const gutterBefore = await site.evaluate(() => ({
     width: innerWidth - document.documentElement.clientWidth,
     x: document.querySelector("#gutter-reference")!.getBoundingClientRect().x,
@@ -3998,7 +4025,7 @@ try {
     () => panel((d) => !!d.querySelector(".select-button:not([disabled])")),
     "modal fixture ready",
   );
-  await click(".panel-header button:last-child");
+  await closePanel();
   await hide("#gutter-target", { position: { x: 30, y: 30 } });
   await site.reload();
   await hidden("#gutter-target");
@@ -4051,7 +4078,7 @@ try {
       "ON/OFF keeps initial width with both page scrollbars locked",
     );
   }
-  await click(".panel-header button:last-child");
+  await closePanel();
   assert.equal(
     await site.evaluate(() => document.documentElement.getAttribute("style")),
     modalBaseline.style,
@@ -4065,7 +4092,7 @@ try {
   await click('tr:has(.locate-button[aria-label*="Tall removable block"]) .restore-button');
   await hidden("#gutter-target", false);
   await waitFor(async () => (await count()) === beforeGutterCount, "modal fixture record restored");
-  await click(".panel-header button:last-child");
+  await closePanel();
   console.log(
     "PASS initial no-gutter page keeps its layout through panel OFF/ON, both-axis background lock and exact close cleanup",
   );

@@ -338,6 +338,28 @@ try {
     console.log(`PASS ${scenario.name}`);
   }
 
+  // The next card moves under the resting pointer. Its hover effect would look like a remnant.
+  body = list(bridge, museum, harbor);
+  await page.goto(`${origin}/hover`);
+  await startSelection();
+  const box = await page.locator("#stories > div").nth(1).boundingBox();
+  assert(box);
+  const isNextCardHovered = () =>
+    page
+      .locator("#stories > div")
+      .nth(2)
+      .evaluate((card) => card.matches(":hover"));
+  await page.mouse.move(box.x + 6, box.y + 6);
+  await page.mouse.click(box.x + 6, box.y + 6);
+  await page.waitForFunction(() => document.querySelector("[data-veil-hidden]"));
+  await page.mouse.move(box.x + 8, box.y + 7);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+  assert.equal(await isNextCardHovered(), false, "a resting pointer does not hover the next card");
+  await page.mouse.move(box.x + 30, box.y + 8);
+  await waitFor(isNextCardHovered);
+  await page.keyboard.press("Escape");
+  console.log("PASS next item reacts to the pointer only after it moves");
+
   // The header is saved for the whole site, so hiding it on one page also hides it on the others.
   const header = `<header id="offer"><p>Try the evening edition for one dollar</p></header>`;
   body = header + list(bridge, museum, harbor);

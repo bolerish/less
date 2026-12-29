@@ -20,7 +20,7 @@ export function applyRecordsHiding(
     }
     const el = result.matchedElement;
     onMatched?.(record, el);
-    applyHiddenElement(el, false);
+    applyHiddenElement(el);
     // The match callback edits the preload CSS and hiding edits the page.
     readings = createElementReadings();
   }

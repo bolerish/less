@@ -347,6 +347,18 @@
   "panel_release_1_2_4_change_3": {
     "message": "Pages where hidden items no longer exist now stutter less."
   },
+  "panel_release_1_2_4_change_4": {
+    "message": "Hidden items now stay hidden when you go back to a page, when they load late, and on pages that keep updating."
+  },
+  "panel_release_1_2_4_change_5": {
+    "message": "A section you hid, such as Shorts on YouTube, now stays hidden when the items inside it change."
+  },
+  "panel_release_1_2_4_change_6": {
+    "message": "It is easier to select a whole ad card on YouTube."
+  },
+  "panel_release_1_2_4_change_7": {
+    "message": "The panel now slides in from the right, and the blue outline around it is gone."
+  },
   "panel_release_1_2_3_title": {
     "message": "A clearer selection toolbar and update history"
   },

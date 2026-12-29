@@ -11,6 +11,7 @@ import { createPagePanel } from "~features/page-panel/mount";
 import { createHiddenItemPreview } from "~features/element-hiding/preview";
 import {
   applyStoredHiding,
+  applyStoredHidingAfterReturn,
   invalidateRecordCache,
   setupNavigationListener,
   stopReapplyWatcher,
@@ -293,7 +294,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     if (!event.persisted) return;
     if (hidingEnabled) {
       stopReapplyWatcher();
-      void applyStoredHiding().then(() => {
+      void applyStoredHidingAfterReturn().then(() => {
         if (hidingEnabled && !ctx.isInvalid) watchAndReapplyHiding();
       });
     }

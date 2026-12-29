@@ -1,7 +1,7 @@
-import { applyRecordsHiding } from "~features/element-hiding";
+import { applyRecordsHiding, restoreAllHiddenElements } from "~features/element-hiding";
 import { deriveCurrentPageContext } from "~features/record/derivation/page-context-derivation";
 import type { HiddenElementRecord } from "~features/record/schema";
-import { portRequest } from "~features/record/content-port";
+import { portRequest, resetPort } from "~features/record/content-port";
 import { hidesVisibleContent, reconcileCSSSelector } from "~features/element-hiding/preload-css";
 
 const REAPPLY_DELAY_MS = 80;
@@ -25,7 +25,24 @@ export function invalidateRecordCache(): void {
   recordCache.clear();
 }
 
-export async function applyStoredHiding(reportError = false): Promise<void> {
+// Other pages of the site could hide or show items while this page was in the back/forward cache.
+export async function applyStoredHidingAfterReturn(): Promise<void> {
+  const previous = recordCache.get(`${window.location.pathname}\x00${window.location.search}`);
+  resetPort();
+  invalidateRecordCache();
+  await applyStoredHiding(false, (records) => {
+    const ids = new Set(records.map(({ id }) => id));
+    if (previous?.every(({ id }) => ids.has(id))) return;
+    // Matching hides the remaining items again in the same task, so they never appear.
+    document.getElementById("__veil_preload__")?.remove();
+    restoreAllHiddenElements(document);
+  });
+}
+
+export async function applyStoredHiding(
+  reportError = false,
+  beforeApply?: (records: HiddenElementRecord[]) => void,
+): Promise<void> {
   const generation = recordGeneration;
   const ctx = deriveCurrentPageContext(window);
   const cacheKey = `${ctx.path}\x00${ctx.search}`;
@@ -48,6 +65,7 @@ export async function applyStoredHiding(reportError = false): Promise<void> {
     )
       return;
     recordCache.set(cacheKey, response.records);
+    beforeApply?.(response.records);
 
     const matchedIds = new Set<string>();
     applyRecordsHiding(document, response.records, (record, el) => {

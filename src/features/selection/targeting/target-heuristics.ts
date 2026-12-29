@@ -8,7 +8,7 @@ const INTERACTIVE_TAG_NAMES = new Set([
   "textarea",
   "video",
 ]);
-const VISUAL_DESCENDANT_SELECTOR = "iframe, img, svg, canvas, video, picture, object, embed";
+const VISUAL_SELECTOR = "iframe, img, svg, canvas, video, picture, object, embed";
 const MEANINGFUL_ATTRIBUTE_NAMES = new Set(["title", "alt"]);
 
 export function isIframeElement(element: HTMLElement): boolean {
@@ -35,8 +35,8 @@ export function isMeaninglessWrapperElement(element: HTMLElement): boolean {
 export function isIgnorableEmptyElement(element: HTMLElement): boolean {
   if (isIframeElement(element) || isInteractiveElement(element)) return false;
   if (hasMeaningfulOwnText(element) || hasMeaningfulSelectionAttributes(element)) return false;
-  if (hasVisualDescendant(element)) return false;
-  if (hasVisibleBorder(element)) return false;
+  if (isVisualElement(element) || hasVisualDescendant(element)) return false;
+  if (hasVisibleBorder(element) || hasBackgroundImage(element)) return false;
   if (element.children.length !== 0) return false;
 
   const rect = element.getBoundingClientRect();
@@ -82,8 +82,16 @@ export function hasVisibleBorder(element: HTMLElement): boolean {
   });
 }
 
+function hasBackgroundImage(element: HTMLElement): boolean {
+  return window.getComputedStyle(element).backgroundImage !== "none";
+}
+
+function isVisualElement(element: HTMLElement): boolean {
+  return element.matches(VISUAL_SELECTOR);
+}
+
 function hasVisualDescendant(element: HTMLElement): boolean {
-  return element.querySelector(VISUAL_DESCENDANT_SELECTOR) !== null;
+  return element.querySelector(VISUAL_SELECTOR) !== null;
 }
 
 function isInteractiveElement(element: HTMLElement): boolean {

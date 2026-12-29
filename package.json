@@ -22,6 +22,7 @@
     "verify:locale": "node tests/verify-locale.ts",
     "verify:updates": "node tests/verify-updates.ts",
     "verify:removed-targets": "node tests/verify-removed-targets.ts",
+    "verify:selection": "node tests/verify-selection-targets.ts",
     "verify:preload": "node tests/verify-preload.ts",
     "verify:matching": "node tests/verify-record-matching.ts",
     "verify:toolbar": "node tests/verify-toolbar-lifecycle.ts && node tests/verify-content-readiness.ts",

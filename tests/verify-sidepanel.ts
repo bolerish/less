@@ -921,6 +921,8 @@ try {
     () => panel((d) => d.querySelectorAll(".record").length > 0),
     "selection returns to panel",
   );
+  // Sizes read during the slide are off by a fraction of a pixel.
+  await waitFor(() => panel((d) => d.getAnimations().length === 0), "returned panel settles");
   assert.equal(await count(), 1, "one click persists exactly one record");
   assert.equal(
     await panel((d) => d.querySelectorAll(".record").length),

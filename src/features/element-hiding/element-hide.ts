@@ -55,13 +55,14 @@ export function applyHiddenElement(element: HTMLElement, animated = false): void
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         if (pendingAnimations.get(element) !== finalize) return;
+        // Fade most of the item in the first frames, so that no faint copy of it lingers.
         element.style.setProperty(
           "transition",
-          "opacity 0.28s cubic-bezier(0.4, 0, 1, 1)",
+          "opacity 0.12s cubic-bezier(0, 0, 0.2, 1)",
           "important",
         );
         element.style.setProperty("opacity", "0", "important");
-        timer = setTimeout(finalize, 360);
+        timer = setTimeout(finalize, 200);
         element.addEventListener("transitionend", onEnd);
       });
     });

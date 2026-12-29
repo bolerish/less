@@ -347,6 +347,18 @@
   "panel_release_1_2_4_change_3": {
     "message": "Las páginas donde ya no existen los elementos ocultos ahora van con menos tirones."
   },
+  "panel_release_1_2_4_change_4": {
+    "message": "Los elementos ocultos ahora siguen ocultos al volver a una página, cuando tardan en cargarse y en páginas que se actualizan continuamente."
+  },
+  "panel_release_1_2_4_change_5": {
+    "message": "Una sección que ocultaste, como Shorts en YouTube, ahora sigue oculta aunque cambie su contenido."
+  },
+  "panel_release_1_2_4_change_6": {
+    "message": "Ahora es más fácil seleccionar una tarjeta de anuncio completa en YouTube."
+  },
+  "panel_release_1_2_4_change_7": {
+    "message": "El panel ahora se desliza desde la derecha y ya no aparece el borde azul a su alrededor."
+  },
   "panel_release_1_2_3_title": {
     "message": "Mejoras en la barra de selección y el historial"
   },

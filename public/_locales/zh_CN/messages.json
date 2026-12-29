@@ -347,6 +347,18 @@
   "panel_release_1_2_4_change_3": {
     "message": "改善了已隐藏内容不再存在的页面出现卡顿的问题。"
   },
+  "panel_release_1_2_4_change_4": {
+    "message": "返回上一页、内容较晚加载，或页面持续更新时，已隐藏的内容现在都会保持隐藏。"
+  },
+  "panel_release_1_2_4_change_5": {
+    "message": "像 YouTube Shorts 这样整块隐藏的区域，即使其中的内容发生变化，也会保持隐藏。"
+  },
+  "panel_release_1_2_4_change_6": {
+    "message": "现在更容易选中 YouTube 上的整张广告卡片。"
+  },
+  "panel_release_1_2_4_change_7": {
+    "message": "面板现在从右侧滑入，周围的蓝色边框也不再出现。"
+  },
   "panel_release_1_2_3_title": {
     "message": "改进选择工具栏和更新记录"
   },

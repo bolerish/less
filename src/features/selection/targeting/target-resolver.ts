@@ -102,16 +102,28 @@ export function resolveSelectionParent(
   element: HTMLElement,
   isIgnored: IsIgnored = () => false,
 ): HTMLElement | null {
-  const parent = element.parentElement;
-  if (
-    parent === null ||
-    isDocumentShell(parent) ||
-    isIgnored(parent) ||
-    isHideExcludedElement(parent) ||
-    !hasNonZeroRect(parent)
-  )
-    return null;
+  let parent = resolvePaintedParent(element, isIgnored);
+  if (parent === null) return null;
+  // Wrappers around one same-size child look like that child. Stopping at an inner one would hide
+  // the content and leave its empty place on the page.
+  let wrapper = resolvePaintedParent(parent, isIgnored);
+  while (wrapper !== null && isMeaninglessWrapperElement(wrapper)) {
+    parent = wrapper;
+    wrapper = resolvePaintedParent(parent, isIgnored);
+  }
   return parent;
+}
+
+// A parent without a size of its own, such as one that holds only a floating button, shows nothing
+// to select. The next one up does.
+function resolvePaintedParent(element: HTMLElement, isIgnored: IsIgnored): HTMLElement | null {
+  let parent = element.parentElement;
+  while (parent !== null) {
+    if (isDocumentShell(parent) || isIgnored(parent) || isHideExcludedElement(parent)) return null;
+    if (hasNonZeroRect(parent)) return parent;
+    parent = parent.parentElement;
+  }
+  return null;
 }
 
 // Polymer/LitElement scoped-CSS pattern: inner elements carry the host's tag

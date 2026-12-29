@@ -22,6 +22,15 @@ export function portRequest<T>(data: object, timeoutMs = 3000): Promise<T> {
   });
 }
 
+// A port does not survive the back/forward cache, and Chrome reports no disconnect to the page.
+// Requests on it get no answer, so drop it and let the next request open a new one.
+export function resetPort(): void {
+  _port?.disconnect();
+  _port = null;
+  _pending.forEach((p) => p.reject(new Error("disconnected")));
+  _pending.clear();
+}
+
 function getPort(): ReturnType<typeof browser.runtime.connect> {
   if (!_port) {
     _port = browser.runtime.connect({ name: "content" });

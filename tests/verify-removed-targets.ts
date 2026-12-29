@@ -29,6 +29,8 @@ type Case = {
   isEarlierRecord?: boolean;
   // Milliseconds after opening at which a script adds the changed list.
   arrivesAfter?: number;
+  // The page also changes something else all the time, like a live ticker.
+  isBusy?: boolean;
   hiddenAfterChange: string[];
 };
 
@@ -61,6 +63,10 @@ const withTime = (story: string, time: string) =>
   story.replace("</p>", `</p><button>${time}</button>`);
 // Regular matching stops eight seconds after opening.
 const AFTER_WATCH_WINDOW_MS = 9_000;
+
+const KEEP_CHANGING = `<footer></footer><script>setInterval(() => {
+  document.querySelector("footer").replaceChildren(document.createElement("i"));
+}, 20)</script>`;
 
 const cases: Case[] = [
   {
@@ -237,13 +243,41 @@ const cases: Case[] = [
     arrivesAfter: AFTER_WATCH_WINDOW_MS,
     hiddenAfterChange: ["Museum extends summer hours"],
   },
+  // The saved place is the third one, so the saved selector matches nothing in these lists.
+  {
+    name: "card that moved up is found when the list arrives late",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, harbor),
+    arrivesAfter: AFTER_WATCH_WINDOW_MS,
+    hiddenAfterChange: ["Harbor festival sells out"],
+  },
+  {
+    name: "card that moved up is found while the page keeps changing",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, harbor),
+    arrivesAfter: 500,
+    isBusy: true,
+    hiddenAfterChange: ["Harbor festival sells out"],
+  },
+  {
+    name: "new cards stay visible while the page keeps changing",
+    saved: list(bridge, museum, harbor),
+    target: { selector: "#stories > div", index: 2 },
+    changed: list(bridge, library),
+    arrivesAfter: 500,
+    isBusy: true,
+    hiddenAfterChange: [],
+  },
 ];
 
 let body = "";
 const server = createServer((_request, response) => {
-  response.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" });
+  // "no-store" would keep pages out of the back/forward cache.
+  response.writeHead(200, { "content-type": "text/html", "cache-control": "no-cache" });
   response.end(`<!doctype html><html><head><style>
-    body{margin:0}h3,p{margin:0}#stories>div,.story{padding:24px;width:600px;min-height:60px}
+    body{margin:0}h3,p{margin:0}#stories>div,.story,#offer{padding:24px;width:600px;min-height:60px}
     canvas{background:#ccc}</style></head><body>${body}</body></html>`);
 });
 const directory = await mkdtemp(join(tmpdir(), "less-removed-targets-"));
@@ -257,7 +291,8 @@ try {
   context = await chromium.launchPersistentContext(join(directory, "profile"), {
     executablePath: values.chromium,
     headless: true,
-    ignoreDefaultArgs: ["--disable-extensions"],
+    // Playwright turns the back/forward cache off. The last case needs it.
+    ignoreDefaultArgs: ["--disable-extensions", "--disable-back-forward-cache"],
     args: ["--enable-unsafe-extension-debugging"],
   });
   const browserCDP = await context.browser()!.newBrowserCDPSession();
@@ -287,22 +322,12 @@ try {
     const url = `${origin}/case-${index}`;
     body = scenario.saved;
     await page.goto(url);
-    await startSelection();
-    const target = page.locator(scenario.target.selector).nth(scenario.target.index);
-    const box = await target.boundingBox();
-    assert(box, `${scenario.name}: target is on the page`);
-    await page.mouse.move(box.x + 6, box.y + 6);
-    await page.mouse.click(box.x + 6, box.y + 6);
-    await waitFor(async () => (await readRecordCount()) === index + 1);
-    assert.equal(
-      await target.getAttribute("data-veil-hidden"),
-      "true",
-      `${scenario.name}: selection saved the intended element`,
-    );
+    await hideItem(scenario.target, scenario.name);
 
     if (scenario.isEarlierRecord) await removeSavedSections();
     const delay = scenario.arrivesAfter ?? 0;
     body = delay > 0 ? addLater(scenario.changed, delay) : scenario.changed;
+    if (scenario.isBusy) body += KEEP_CHANGING;
     await page.goto(url);
     if (scenario.hiddenAfterChange.length > 0)
       await page.waitForFunction(() => document.querySelector("[data-veil-hidden]") !== null);
@@ -311,6 +336,82 @@ try {
     assert((await page.locator("#stories").count()) === 1, `${scenario.name}: list is on the page`);
     assert.deepEqual(await readHiddenItems(page), scenario.hiddenAfterChange, scenario.name);
     console.log(`PASS ${scenario.name}`);
+  }
+
+  // The header is saved for the whole site, so hiding it on one page also hides it on the others.
+  const header = `<header id="offer"><p>Try the evening edition for one dollar</p></header>`;
+  body = header + list(bridge, museum, harbor);
+  await page.goto(`${origin}/first`);
+  await hideItem({ selector: "#stories > div", index: 1 }, "before leaving the page");
+  await page.evaluate(() => (document.documentElement.dataset.kept = "true"));
+  await page.goto(`${origin}/second`);
+  await hideItem({ selector: "#offer", index: 0 }, "on the second page");
+  await goBackToKeptPage();
+  await page.waitForFunction(() => !document.querySelector("#offer")!.checkVisibility());
+  assert.deepEqual(await readHiddenItems(page), ["Museum extends summer hours"]);
+  console.log("PASS item hidden on another page is hidden after going back");
+
+  await hideItem({ selector: "#stories > div", index: 2 }, "after going back");
+  console.log("PASS item can be hidden after going back");
+
+  await page.goto(`${origin}/second`);
+  await showAgain("Try the evening edition for one dollar");
+  await goBackToKeptPage();
+  await page.waitForFunction(() => document.querySelector("#offer")!.checkVisibility());
+  assert.deepEqual(await readHiddenItems(page), [
+    "Museum extends summer hours",
+    "Harbor festival sells out",
+  ]);
+  console.log("PASS item shown again on another page is visible after going back");
+
+  async function hideItem(item: Case["target"], step: string): Promise<void> {
+    const recordCount = await readRecordCount();
+    await startSelection();
+    const target = page.locator(item.selector).nth(item.index);
+    const box = await target.boundingBox();
+    assert(box, `${step}: target is on the page`);
+    await page.mouse.move(box.x + 6, box.y + 6);
+    await page.mouse.click(box.x + 6, box.y + 6);
+    await waitFor(async () => (await readRecordCount()) === recordCount + 1);
+    assert.equal(
+      await target.getAttribute("data-veil-hidden"),
+      "true",
+      `${step}: selection saved the intended element`,
+    );
+    // A page from the back/forward cache would still be in selection mode.
+    await page.keyboard.press("Escape");
+  }
+
+  async function goBackToKeptPage(): Promise<void> {
+    await page.goBack({ waitUntil: "commit" });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.dataset.kept),
+      "true",
+      "The page comes from the back/forward cache",
+    );
+  }
+
+  // Uses the message that the panel sends, from an extension page.
+  async function showAgain(displayText: string): Promise<void> {
+    const extensionPage = await context!.newPage();
+    await extensionPage.goto(new URL("/failure.html", worker.url()).href);
+    const isRestored = await extensionPage.evaluate(
+      async ({ origin, displayText }) => {
+        const list = await chrome.runtime.sendMessage({ type: "LIST_HIDDEN_ITEMS", origin });
+        const item = list.records.find(
+          ({ target }: { target: { displayText: string } }) => target.displayText === displayText,
+        );
+        const response = await chrome.runtime.sendMessage({
+          type: "RESTORE_HIDDEN_ITEM",
+          origin,
+          id: item.id,
+        });
+        return response.ok;
+      },
+      { origin, displayText },
+    );
+    assert(isRestored, "The item is shown again");
+    await extensionPage.close();
   }
 
   async function removeSavedSections(): Promise<void> {

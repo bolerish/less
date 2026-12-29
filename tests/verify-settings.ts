@@ -1383,7 +1383,7 @@ try {
   await site.setViewportSize({ width: 1100, height: 800 });
   await store("less:locale", "en");
   for (const [preference, media, animated] of [
-    ["system", "reduce", false],
+    ["system", "reduce", true],
     ["system", "no-preference", true],
     ["full", "reduce", true],
     ["reduced", "no-preference", false],

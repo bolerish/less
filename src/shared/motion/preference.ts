@@ -1,7 +1,8 @@
+import { z } from "zod";
+
 export const MOTION_PREFERENCE_KEY = "less:motion";
-// Hiding reads this module on every page, so it must not load a schema library.
-export const MOTION_PREFERENCES = ["system", "full", "reduced"] as const;
-export type MotionPreference = (typeof MOTION_PREFERENCES)[number];
+export const motionPreferenceSchema = z.enum(["system", "full", "reduced"]);
+export type MotionPreference = z.infer<typeof motionPreferenceSchema>;
 let preference: MotionPreference = "system";
 const listeners = new Set<() => void>();
 
@@ -23,12 +24,8 @@ export function subscribeMotionPreference(listener: () => void): () => void {
   };
 }
 
-export function parseMotionPreference(value: unknown): MotionPreference {
-  return MOTION_PREFERENCES.find((candidate) => candidate === value) ?? "system";
-}
-
 function updatePreference(value: unknown): void {
-  const next = parseMotionPreference(value);
+  const next = motionPreferenceSchema.safeParse(value).data ?? "system";
   if (next === preference) return;
   preference = next;
   for (const listener of listeners) listener();

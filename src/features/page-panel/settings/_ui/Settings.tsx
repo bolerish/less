@@ -32,8 +32,7 @@ import {
   getMotionPreference,
   subscribeMotionPreference,
   setMotionPreference,
-  MOTION_PREFERENCES,
-  parseMotionPreference,
+  motionPreferenceSchema,
 } from "~shared/motion/preference";
 import { useThemePreference } from "../_model/use-theme-preference";
 import { Shortcuts } from "./Shortcuts";
@@ -61,7 +60,7 @@ export function Settings({
   const languages = [{ value: "auto", label: message("panel_language_auto") }, ...LOCALES];
   const selectItems =
     page === "motion"
-      ? MOTION_PREFERENCES.map((value) => ({
+      ? motionPreferenceSchema.options.map((value) => ({
           value,
           label: message(`panel_motion_${value}`),
         }))
@@ -134,7 +133,7 @@ export function Settings({
               if (value === null) return;
               save(
                 page === "motion"
-                  ? setMotionPreference(parseMotionPreference(value))
+                  ? setMotionPreference(motionPreferenceSchema.parse(value))
                   : setLocalePreference(parseLocalePreference(value)),
               );
             }}

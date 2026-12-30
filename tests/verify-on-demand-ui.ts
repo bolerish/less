@@ -13,7 +13,7 @@ declare global {
   var startedMessages: number;
 }
 
-// Hiding, matching and messaging run about 19,000 characters. With the UI in the startup path it was 177,000.
+// Hiding, matching and messaging run about 20,000 characters. With the UI in the startup path it was 182,000.
 const CLOSED_PAGE_LIMIT = 60_000;
 
 const { values } = parseArgs({

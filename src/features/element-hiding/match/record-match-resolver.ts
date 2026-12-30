@@ -1,8 +1,19 @@
+import { findSavedSection } from "~features/record/derivation/record-section-derivation";
 import type { HiddenElementRecord } from "~features/record/schema";
 
 import { createElementReadings, type ElementReadings } from "./element-readings";
+import {
+  isPositionalSelector,
+  isSavedElement,
+  isSavedElementInPlace,
+  isSavedElementInWrapper,
+} from "./saved-element-identity";
 import { resolveTreeAnchorTargetElements } from "./tree-anchor-target-resolver";
-import { resolveTopTreeCandidate, resolveTreeCandidateElements } from "./tree-candidate-resolver";
+import {
+  resolveTopTreeCandidate,
+  resolveTreeCandidateElements,
+  resolveWrappedTreeCandidates,
+} from "./tree-candidate-resolver";
 
 export type MatchResult =
   | { status: "matched"; matchedElement: HTMLElement }
@@ -16,7 +27,7 @@ export function resolveMatchedElement(
   for (const strategy of record.matchPlan) {
     switch (strategy) {
       case "CSS_SELECTOR": {
-        const result = matchByCSSSelector(documentRef, record);
+        const result = matchByCSSSelector(documentRef, record, readings);
         if (result.status === "matched") return result;
         break;
       }
@@ -44,11 +55,20 @@ export function resolveMatchedElement(
   return { status: "unmatched" };
 }
 
-function matchByCSSSelector(documentRef: Document, record: HiddenElementRecord): MatchResult {
+function matchByCSSSelector(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
   if (!record.cssSelector) return { status: "unmatched" };
   try {
     const matched = documentRef.querySelectorAll<HTMLElement>(record.cssSelector);
-    if (matched.length === 1) return { status: "matched", matchedElement: matched[0] };
+    if (
+      matched.length === 1 &&
+      (!isPositionalSelector(record.cssSelector) ||
+        isSavedElementInPlace(matched[0], record, readings))
+    )
+      return { status: "matched", matchedElement: matched[0] };
   } catch {
     // invalid selector
   }
@@ -81,13 +101,30 @@ function matchByStructure(
   record: HiddenElementRecord,
   readings: ElementReadings,
 ): MatchResult {
-  const candidates = resolveTreeCandidateElements(documentRef, record);
-  if (candidates.length === 0) return { status: "unmatched" };
+  const section = findSavedSection(documentRef, record);
+  if (section !== undefined) return { status: "matched", matchedElement: section };
+
+  const candidates = resolveTreeCandidateElements(documentRef, record).filter((el) =>
+    isSavedElement(el, record, readings),
+  );
+  if (candidates.length === 0) return matchInsideNewWrapper(documentRef, record, readings);
   if (candidates.length === 1) return { status: "matched", matchedElement: candidates[0] };
 
   const top = resolveTopTreeCandidate(candidates, record, readings);
   if (top === null) return { status: "unmatched" };
   return { status: "matched", matchedElement: top.element };
+}
+
+function matchInsideNewWrapper(
+  documentRef: Document,
+  record: HiddenElementRecord,
+  readings: ElementReadings,
+): MatchResult {
+  const wrapped = resolveWrappedTreeCandidates(documentRef, record).filter(({ element, wrapper }) =>
+    isSavedElementInWrapper(element, wrapper, record, readings),
+  );
+  if (wrapped.length !== 1) return { status: "unmatched" };
+  return { status: "matched", matchedElement: wrapped[0].element };
 }
 
 function matchByAnchor(
@@ -96,6 +133,7 @@ function matchByAnchor(
   readings: ElementReadings,
 ): MatchResult {
   const candidates = resolveTreeAnchorTargetElements(documentRef, record, readings);
-  if (candidates.length !== 1) return { status: "unmatched" };
+  if (candidates.length !== 1 || !isSavedElement(candidates[0], record, readings))
+    return { status: "unmatched" };
   return { status: "matched", matchedElement: candidates[0] };
 }

@@ -651,7 +651,8 @@ try {
   });
   await site.locator("#two").click();
   await hidden("#two");
-  await site.locator("#one").click();
+  // Playwright checks for covering elements before it moves the pointer, and moving removes the cover.
+  await site.locator("#one").click({ force: true });
   await hidden("#one");
   await waitFor(async () => (await count()) === 2, "both session records saved");
   await site.keyboard.press("Escape");
@@ -879,18 +880,37 @@ try {
   await waitFor(() => panel((d) => d.getAnimations().length === 0), "rapid toggles settled");
   assert.equal(await site.locator("[data-less-panel]").count(), 1, "rapid toggles keep one panel");
   await site.emulateMedia({ reducedMotion: "reduce" });
-  const beforeReducedPanel = panelAnimations.length;
+  const slides = () =>
+    panelAnimations.filter((a) => a.type === "WebAnimation" && a.duration === 240).length;
+  const slidesBeforeReduced = slides();
   await action(site, false);
   await waitFor(
+    () => slides() === slidesBeforeReduced + 1,
+    "panel slides out with reduced system motion",
+  );
+  await waitFor(
     async () => (await site.locator("[data-less-panel]").count()) === 0,
-    "reduced motion closes the panel immediately",
+    "panel closes with reduced system motion",
   );
   await action();
   await waitFor(() => textIncludes(messages.panel_empty_title), "reduced motion reopens panel");
+  await waitFor(
+    () => slides() === slidesBeforeReduced + 2,
+    "panel slides in with reduced system motion",
+  );
+  await waitFor(() => panel((d) => d.getAnimations().length === 0), "panel entrance settles");
   assert.equal(
-    panelAnimations.slice(beforeReducedPanel).some((a) => a.type === "WebAnimation"),
-    false,
-    "reduced motion skips panel entrance and exit animations",
+    await panel((d) => {
+      const active = (d.getRootNode() as ShadowRoot).activeElement as HTMLElement;
+      d.tabIndex = -1;
+      d.focus({ focusVisible: true } as FocusOptions);
+      const outline = getComputedStyle(d).outlineStyle;
+      d.removeAttribute("tabindex");
+      active.focus();
+      return outline;
+    }),
+    "none",
+    "panel shows no focus ring of its own",
   );
   await site.emulateMedia({ reducedMotion: "no-preference" });
   await click(".select-button");
@@ -902,6 +922,8 @@ try {
     () => panel((d) => d.querySelectorAll(".record").length > 0),
     "selection returns to panel",
   );
+  // Sizes read during the slide are off by a fraction of a pixel.
+  await waitFor(() => panel((d) => d.getAnimations().length === 0), "returned panel settles");
   assert.equal(await count(), 1, "one click persists exactly one record");
   assert.equal(
     await panel((d) => d.querySelectorAll(".record").length),
@@ -1630,7 +1652,7 @@ try {
   await waitFor(() => textIncludes(messages.panel_empty_title), "reset persists reload");
   await site.keyboard.press("Escape");
 
-  // Check the real focus/AX boundary during fading, preload hiding and temporary preview.
+  // Check the real focus/AX boundary after hiding, during preload hiding and temporary preview.
   await site.goto(`${origin}/accessibility`);
   await site.waitForTimeout(300);
   for (const aria of [null, "false", "true"]) {
@@ -1657,12 +1679,12 @@ try {
         return document.activeElement === e;
       }),
       false,
-      "fading hidden controls cannot receive focus",
+      "hidden controls cannot receive focus",
     );
-    const fadingTree = await session.send("Accessibility.getFullAXTree");
+    const hiddenTree = await session.send("Accessibility.getFullAXTree");
     assert(
-      !fadingTree.nodes.some((n) => !n.ignored && n.name?.value === "Hidden action"),
-      "fading hidden controls are absent from the AX tree",
+      !hiddenTree.nodes.some((n) => !n.ignored && n.name?.value === "Hidden action"),
+      "hidden controls are absent from the AX tree",
     );
     await hidden("#a11y-target");
     assert.equal(
@@ -1755,7 +1777,7 @@ try {
   siteOwnsInert = false;
   siteAria = null;
   console.log(
-    "PASS fade/preload/preview AX and focus, original absent/false/true ARIA and exact style restore",
+    "PASS hide/preload/preview AX and focus, original absent/false/true ARIA and exact style restore",
   );
 
   // These cases exercise the built content script, real selection, DB and preload CSS.
@@ -3933,6 +3955,14 @@ try {
   assert.equal(iframeAuthority.ok, false, "iframe management rejected despite matching origin");
   await site.setViewportSize({ width: 1100, height: 800 });
   await site.emulateMedia({ reducedMotion: "reduce" });
+  // The page keeps its scroll lock until the panel has slid out.
+  async function closePanel() {
+    await click(".panel-header button:last-child");
+    await waitFor(
+      async () => (await site.locator("[data-less-panel]").count()) === 0,
+      "panel closed and page scroll released",
+    );
+  }
   const beforeGutterCount = await count();
   await site.goto(`${origin}/scrollbar-tall`);
   await action();
@@ -3940,7 +3970,7 @@ try {
     () => panel((d) => !!d.querySelector(".select-button:not([disabled])")),
     "scrollbar fixture ready",
   );
-  await click(".panel-header button:last-child");
+  await closePanel();
   const gutterBefore = await site.evaluate(() => ({
     width: innerWidth - document.documentElement.clientWidth,
     x: document.querySelector("#gutter-reference")!.getBoundingClientRect().x,
@@ -3998,7 +4028,7 @@ try {
     () => panel((d) => !!d.querySelector(".select-button:not([disabled])")),
     "modal fixture ready",
   );
-  await click(".panel-header button:last-child");
+  await closePanel();
   await hide("#gutter-target", { position: { x: 30, y: 30 } });
   await site.reload();
   await hidden("#gutter-target");
@@ -4051,7 +4081,7 @@ try {
       "ON/OFF keeps initial width with both page scrollbars locked",
     );
   }
-  await click(".panel-header button:last-child");
+  await closePanel();
   assert.equal(
     await site.evaluate(() => document.documentElement.getAttribute("style")),
     modalBaseline.style,
@@ -4065,7 +4095,7 @@ try {
   await click('tr:has(.locate-button[aria-label*="Tall removable block"]) .restore-button');
   await hidden("#gutter-target", false);
   await waitFor(async () => (await count()) === beforeGutterCount, "modal fixture record restored");
-  await click(".panel-header button:last-child");
+  await closePanel();
   console.log(
     "PASS initial no-gutter page keeps its layout through panel OFF/ON, both-axis background lock and exact close cleanup",
   );

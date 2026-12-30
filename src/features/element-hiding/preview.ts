@@ -3,7 +3,6 @@ import { HIDDEN_INLINE_STYLE_ATTRIBUTE } from "~features/element-hiding/hide-pol
 import { resolveMatchedElement } from "~features/element-hiding/match/record-match-resolver";
 import type { HiddenElementRecord } from "~features/record/schema";
 import { portRequest } from "~features/record/content-port";
-import { finishHiddenElementAnimation } from "~features/element-hiding/element-hide";
 import { positionPreview } from "~features/element-hiding/preview-position";
 import type { PanelMessage } from "~shared/locale/messages";
 import { getPaintedRect } from "~shared/lib/painted-rect";
@@ -107,7 +106,6 @@ export function createHiddenItemPreview() {
           return;
         }
         const element = match.matchedElement;
-        finishHiddenElementAnimation(element);
         const wasHidden = isHiddenElement(element);
         current = { element, style: element.getAttribute("style"), wasHidden };
         const savedStyle = wasHidden

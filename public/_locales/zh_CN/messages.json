@@ -273,7 +273,7 @@
     "message": "减少"
   },
   "panel_motion_help": {
-    "message": "应用于面板切换、隐藏和预览效果。"
+    "message": "应用于面板切换和预览效果。"
   },
   "panel_motion_error": {
     "message": "无法保存动态效果设置。请重试。"
@@ -334,6 +334,30 @@
   },
   "panel_failure_settings_retry": {
     "message": "无法打开设置，请重试"
+  },
+  "panel_release_1_2_4_title": {
+    "message": "隐藏更准确了"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "当你隐藏的内容已不在页面上时，误将相似内容隐藏的情况大幅减少。"
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "内容变化较大的项目可能会重新显示。如果出现这种情况，请再次隐藏。"
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "改善了已隐藏内容不再存在的页面出现卡顿的问题。"
+  },
+  "panel_release_1_2_4_change_4": {
+    "message": "返回上一页、内容较晚加载，或页面持续更新时，已隐藏的内容现在都会保持隐藏。"
+  },
+  "panel_release_1_2_4_change_5": {
+    "message": "像 YouTube Shorts 这样整块隐藏的区域，即使其中的内容发生变化，也会保持隐藏。"
+  },
+  "panel_release_1_2_4_change_6": {
+    "message": "现在更容易选中 YouTube 上的整张广告卡片。"
+  },
+  "panel_release_1_2_4_change_7": {
+    "message": "面板现在从右侧滑入，周围的蓝色边框也不再出现。"
   },
   "panel_release_1_2_3_title": {
     "message": "改进选择工具栏和更新记录"

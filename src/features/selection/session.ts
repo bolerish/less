@@ -16,6 +16,11 @@ import {
   unshieldAllIframes,
   SHIELD_ATTR,
 } from "~features/selection/iframe-shield";
+import {
+  coverPageHover,
+  isPageHoverCovered,
+  uncoverPageHover,
+} from "~features/selection/hover-cover";
 import { portRequest } from "~features/record/content-port";
 import { removePreloadCSSForElement } from "~features/element-hiding/preload-css";
 import { CORNER_ATTR, flashViewportGlow } from "~features/selection/feedback";
@@ -44,6 +49,7 @@ export function subscribeSelection(listener: (active: boolean) => void): () => v
 let hoveredEl: HTMLElement | null = null;
 let baseEl: HTMLElement | null = null;
 let shiftPressed = false;
+let pointer = { x: 0, y: 0 };
 const ancestorTrail: HTMLElement[] = [];
 const undoStack: Array<{ element: HTMLElement; recordId: string }> = [];
 
@@ -67,6 +73,7 @@ export function startSelectionMode(): void {
   document.addEventListener("keydown", handleKeyDown, true);
   document.addEventListener("keyup", handleKeyUp, true);
   window.addEventListener("scroll", handleViewportChange, true);
+  window.addEventListener("wheel", uncoverPageHover, { capture: true, passive: true });
   window.addEventListener("resize", handleViewportChange);
   for (const listener of selectionListeners) listener(true);
 }
@@ -78,6 +85,7 @@ export function stopSelectionMode(): void {
   baseEl = null;
   shiftPressed = false;
   ancestorTrail.length = 0;
+  uncoverPageHover();
 
   document.removeEventListener("pointermove", handlePointerMove, true);
   document.removeEventListener("pointerdown", handlePointerDown, true);
@@ -86,6 +94,7 @@ export function stopSelectionMode(): void {
   document.removeEventListener("keydown", handleKeyDown, true);
   document.removeEventListener("keyup", handleKeyUp, true);
   window.removeEventListener("scroll", handleViewportChange, true);
+  window.removeEventListener("wheel", uncoverPageHover, { capture: true });
   window.removeEventListener("resize", handleViewportChange);
 
   unmountSelectionUI();
@@ -105,6 +114,7 @@ export function reconcileUndoStack(retainedIds: string[]): void {
 export async function restoreLastHidden(): Promise<void> {
   const last = undoStack.pop();
   if (!last) return;
+  uncoverPageHover();
   removePreloadCSSForElement(last.element);
   restoreHiddenElement(last.element);
   try {
@@ -124,6 +134,8 @@ export async function restoreLastHidden(): Promise<void> {
 }
 
 function handlePointerMove(event: PointerEvent): void {
+  pointer = { x: event.clientX, y: event.clientY };
+  if (isPageHoverCovered(pointer.x, pointer.y)) return;
   const target = resolveTarget(event.clientX, event.clientY);
   shiftPressed = event.shiftKey;
   if (!shiftPressed && ancestorTrail.length > 0 && target && baseEl?.contains(target)) return;
@@ -214,7 +226,8 @@ function handleViewportChange(): void {
 async function hideAndSave(element: HTMLElement): Promise<void> {
   if (isHiddenElement(element)) return;
   const record = deriveHiddenElementRecord(element, document);
-  applyHiddenElement(element, true);
+  coverPageHover(pointer.x, pointer.y);
+  applyHiddenElement(element);
   try {
     const response = await portRequest<{ ok: boolean }>({ type: "ADD_RECORD", record });
     if (!response.ok) throw new Error("Could not save hidden item");
@@ -224,6 +237,7 @@ async function hideAndSave(element: HTMLElement): Promise<void> {
     updateStatusBarContent(undoStack.length);
   } catch {
     restoreHiddenElement(element);
+    uncoverPageHover();
     updateStatusBarError("panel_selection_save_error");
   }
 }

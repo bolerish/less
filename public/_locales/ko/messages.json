@@ -273,7 +273,7 @@
     "message": "줄이기"
   },
   "panel_motion_help": {
-    "message": "패널 전환과 숨김·미리보기 효과에 적용돼요."
+    "message": "패널 전환과 미리보기 효과에 적용돼요."
   },
   "panel_motion_error": {
     "message": "모션 설정을 저장하지 못했어요. 다시 시도해 주세요."
@@ -334,6 +334,30 @@
   },
   "panel_failure_settings_retry": {
     "message": "설정을 열지 못했어요. 다시 시도"
+  },
+  "panel_release_1_2_4_title": {
+    "message": "숨기기가 더 정확해졌어요"
+  },
+  "panel_release_1_2_4_change_1": {
+    "message": "숨긴 항목이 페이지에서 사라졌을 때 비슷한 다른 항목이 대신 숨겨지는 일을 크게 줄였어요."
+  },
+  "panel_release_1_2_4_change_2": {
+    "message": "내용이 많이 바뀐 항목은 다시 보일 수 있어요. 그럴 때는 다시 숨겨 주세요."
+  },
+  "panel_release_1_2_4_change_3": {
+    "message": "숨긴 항목이 더 이상 없는 페이지에서 멈칫하던 문제를 개선했어요."
+  },
+  "panel_release_1_2_4_change_4": {
+    "message": "이전 페이지로 돌아가거나, 항목이 늦게 나타나거나, 내용이 계속 바뀌는 페이지에서도 숨긴 상태가 유지돼요."
+  },
+  "panel_release_1_2_4_change_5": {
+    "message": "YouTube Shorts처럼 묶음으로 숨긴 영역은 안의 콘텐츠가 바뀌어도 계속 숨겨져요."
+  },
+  "panel_release_1_2_4_change_6": {
+    "message": "YouTube 광고 카드 전체를 더 쉽게 선택할 수 있어요."
+  },
+  "panel_release_1_2_4_change_7": {
+    "message": "패널이 오른쪽에서 부드럽게 나오고, 둘레에 보이던 파란 테두리가 사라졌어요."
   },
   "panel_release_1_2_3_title": {
     "message": "선택 도구와 업데이트 기록 개선"

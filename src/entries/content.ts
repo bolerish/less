@@ -4,6 +4,7 @@ import { getSiteHidingEnabled } from "~features/hiding-preference";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import {
   applyStoredHiding,
+  applyStoredHidingAfterReturn,
   invalidateRecordCache,
   setupNavigationListener,
   stopReapplyWatcher,
@@ -286,7 +287,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     if (!event.persisted) return;
     if (hidingEnabled) {
       stopReapplyWatcher();
-      void applyStoredHiding().then(() => {
+      void applyStoredHidingAfterReturn().then(() => {
         if (hidingEnabled && !ctx.isInvalid) watchAndReapplyHiding();
       });
     }

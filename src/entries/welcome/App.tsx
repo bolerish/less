@@ -14,7 +14,6 @@ import {
   TimelineTitle,
 } from "@bolerish/ui/timeline";
 import { useEffect, useState } from "react";
-import wxtLogo from "~assets/logo.png";
 import { LanguageSelect } from "./LanguageSelect";
 import { translations } from "./locale";
 import { LOCALE_TO_LANG, detectLocale } from "~shared/locale/locales";
@@ -45,7 +44,7 @@ function App() {
         {/* Header */}
         <div {...stylex.props(styles.header)}>
           <div className={["welcome-brand", stylex.props(styles.brand).className].join(" ")}>
-            <img src={wxtLogo} alt="" width={32} />
+            <img src="/icons/128.png" alt="" width={32} />
             <Heading level={1} size="page" className="welcome-title">
               {t.title}
             </Heading>

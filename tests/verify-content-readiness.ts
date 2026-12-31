@@ -27,7 +27,9 @@ function fixture(useNavigationAPI = true) {
   let navigate = () => {};
   let toggles = 0;
   let selections = 0;
+  let selectionStops = 0;
   let styles = 0;
+  let uiLoads = 0;
   let subscriptions = 0;
   let failStyles = false;
   let failPreference = false;
@@ -117,7 +119,10 @@ function fixture(useNavigationAPI = true) {
     stopReapplyWatcher: () => {},
     invalidateRecordCache: () => {},
     releasePageScrollbar: () => {},
-    stopSelectionMode: () => {},
+    stopSelectionMode: () => {
+      selectionStops++;
+    },
+    selectionActive: false,
     startSelectionMode: () => {
       selections++;
     },
@@ -126,7 +131,10 @@ function fixture(useNavigationAPI = true) {
     getUndoCount: () => 0,
   };
   vm.runInNewContext(source.replaceAll("import.meta.env.BROWSER", '"firefox"'), {
-    require: () => stub,
+    require: (name: string) => {
+      if (name === "~features/content-ui") uiLoads++;
+      return stub;
+    },
     exports: {},
     document,
     window,
@@ -202,6 +210,24 @@ function fixture(useNavigationAPI = true) {
     get styles() {
       return styles;
     },
+    get uiLoads() {
+      return uiLoads;
+    },
+    get selectionStops() {
+      return selectionStops;
+    },
+    activateSelection: () => {
+      stub.selectionActive = true;
+    },
+    press: (key: string) =>
+      document.dispatchEvent(
+        Object.assign(new Event("keydown", { cancelable: true }), {
+          key,
+          ctrlKey: true,
+          shiftKey: true,
+          repeat: false,
+        }),
+      ),
     get subscriptions() {
       return subscriptions;
     },
@@ -261,7 +287,7 @@ for (const action of ["navigate", "hide", "invalidate", "expire", "cancel"] as c
   const f = fixture();
   f.failStyles(true);
   f.ready();
-  await drain();
+  assert.equal((await f.send({ type: "TOGGLE_PAGE_PANEL" })).ok, false);
   assert.equal(f.subscriptions, 0, "failed preparation disposes installed subscriptions");
   f.failStyles(false);
   assert.equal((await f.send({ type: "TOGGLE_PAGE_PANEL" })).ok, true);
@@ -286,8 +312,11 @@ for (const action of ["navigate", "hide", "invalidate", "expire", "cancel"] as c
   const f = fixture();
   f.deferStyles();
   f.ready();
+  const response = f.send({ type: "TOGGLE_PAGE_PANEL" });
   await drain();
+  assert.equal(f.subscriptions, 3);
   f.invalidate();
+  assert.equal((await response).cancelled, true);
   f.releaseStyles();
   await drain();
   assert.equal(f.subscriptions, 0, "invalidation during async preparation disposes subscriptions");
@@ -344,3 +373,55 @@ console.log(
   assert.equal(f.selections, 1, "cancelled command releases hold");
 }
 console.log("PASS selection command hold: repeat, keyup, blur, failure and cancellation");
+
+{
+  const f = fixture();
+  f.ready();
+  await drain();
+  await f.send({ type: "REFRESH_HIDING", retainedIds: [] });
+  await f.send({ type: "GET_UNDO_COUNT" });
+  assert.equal(f.press("Z"), false, "undo stays reserved while there is nothing to undo");
+  f.navigate();
+  f.hide();
+  await drain();
+  assert(f.appliedHiding > 0, "saved hiding does not wait for the UI");
+  assert.equal(f.uiLoads, 0, "hiding, undo, refresh and navigation do not load the UI");
+  assert.equal(f.styles, 0);
+  assert.equal(f.subscriptions, 0);
+  const responses = await Promise.all([
+    f.send({ type: "TOGGLE_PAGE_PANEL" }),
+    f.send({ type: "TOGGLE_PAGE_PANEL" }),
+  ]);
+  assert(responses.every(({ ok }) => ok));
+  assert.equal(f.toggles, 2, "a rapid second click still closes the panel");
+  assert.equal(f.uiLoads, 1, "concurrent opens share one load");
+  assert.equal(f.styles, 1);
+  f.invalidate();
+  assert.equal(f.subscriptions, 0);
+}
+{
+  const f = fixture();
+  f.ready();
+  await drain();
+  assert.equal(f.press("E"), false);
+  await drain();
+  assert.equal(f.selections, 1, "the Firefox shortcut loads the UI and starts selection");
+  f.activateSelection();
+  f.press("E");
+  await drain();
+  assert.equal(f.selectionStops, 1, "the next press stops selection");
+  f.invalidate();
+}
+{
+  const f = fixture();
+  f.deferStyles();
+  f.ready();
+  await drain();
+  f.press("E");
+  await drain();
+  f.invalidate();
+  f.releaseStyles();
+  await drain();
+  assert.equal(f.selections, 0, "selection does not start after invalidation");
+}
+console.log("PASS on-demand UI: closed pages never load it, one shared load, Firefox shortcut");

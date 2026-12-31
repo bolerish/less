@@ -63,6 +63,7 @@ submission. A passing build does not establish the behavior below.
 | Five languages retain keys/placeholders and supported product claims                                          | `pnpm verify:copy`, `pnpm verify:locale`                              | Review natural wording in each changed language; key parity does not prove fluency            |
 | Toolbar launch and failure lifecycle remain correct                                                           | `pnpm verify:toolbar`, `pnpm verify:failure`                          | Fixture API checks do not establish Firefox runtime behavior                                  |
 | A toolbar click during HTML parsing opens the panel after readiness; the next click closes it                 | `pnpm verify:failure`                                                 | Exercise slow real websites separately; the local fixture deliberately blocks the parser      |
+| Pages where Less stays closed never run the panel or selection UI                                             | `pnpm verify:on-demand`                                               | The UI source still ships in the content script; opening Less pays for running it once        |
 | Official components, StyleX and feature-local responsibilities are preserved                                  | Inspect changed imports, styles and ownership against `bolerish-code` | Tokens alone do not establish component reuse; folder names alone do not establish separation |
 
 Run source-only checks without building:

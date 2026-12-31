@@ -29,7 +29,8 @@
     "verify:settings": "node tests/verify-settings.ts",
     "verify:panel": "node tests/verify-sidepanel.ts",
     "verify:dev": "node tests/verify-dev.ts",
-    "verify:failure": "node tests/verify-failure-popup.ts"
+    "verify:failure": "node tests/verify-failure-popup.ts",
+    "verify:on-demand": "node tests/verify-on-demand-ui.ts"
   },
   "dependencies": {
     "@bolerish/tokens": "2.2.1",

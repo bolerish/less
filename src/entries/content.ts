@@ -1,14 +1,7 @@
-import { initializeLocale } from "~shared/locale/preference";
-import { initializeTheme } from "~shared/theme/_model/theme";
-import { initializeMotionPreference } from "~shared/motion/preference";
-import "@bolerish/ui/global.css";
-import { loadContentStyles } from "~shared/styles/content-styles";
 import { restoreAllHiddenElements } from "~features/element-hiding";
 import { releasePageScrollbar } from "~features/element-hiding/element-hide";
 import { getSiteHidingEnabled } from "~features/hiding-preference";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
-import { createPagePanel } from "~features/page-panel/mount";
-import { createHiddenItemPreview } from "~features/element-hiding/preview";
 import {
   applyStoredHiding,
   applyStoredHidingAfterReturn,
@@ -17,26 +10,23 @@ import {
   stopReapplyWatcher,
   watchAndReapplyHiding,
 } from "~features/element-hiding/watcher";
-import {
-  getUndoCount,
-  restoreLastHidden,
-  reconcileUndoStack,
-  selectionActive,
-  startSelectionMode,
-  stopSelectionMode,
-  subscribeSelection,
-} from "~features/selection/session";
 
 const HIDING_KEY_PREFIX = "veil:hiding-enabled:";
 let hidingEnabled = false;
-let panel: ReturnType<typeof createPagePanel> | undefined;
+// Import only types from the UI here: a static import would run it on every page again.
+type ContentUI = typeof import("~features/content-ui");
+let ui: ContentUI | undefined;
+let panel: ReturnType<ContentUI["createPagePanel"]> | undefined;
+let preview: ReturnType<ContentUI["createHiddenItemPreview"]> | undefined;
 let contentContext: ContentScriptContext;
-const preview = createHiddenItemPreview();
 
 export default defineContentScript({
   matches: ["*://*/*"],
   runAt: "document_start",
   cssInjectionMode: "ui",
+  // postMessage records its call site, which makes V8 parse this whole bundle a second time.
+  // Only content scripts built by older WXT versions listened for this message.
+  noScriptStartedPostMessage: true,
   main(ctx) {
     void bootstrap(ctx);
   },
@@ -51,7 +41,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     releasePageScrollbar(document);
     stopReapplyWatcher();
     invalidateRecordCache();
-    stopSelectionMode();
+    ui?.stopSelectionMode();
   });
   const domReady = new Promise<void>((resolve) => {
     if (document.readyState !== "loading") resolve();
@@ -97,26 +87,28 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     panelReady ??= (async () => {
       await domReady;
       if (ctx.isInvalid) return;
+      const loadedUI = (ui ??= await import("~features/content-ui"));
+      preview ??= loadedUI.createHiddenItemPreview();
       const disposers: (() => void)[] = [];
       try {
         for (const initialize of [
-          initializeLocale,
-          () => initializeTheme(true),
-          initializeMotionPreference,
+          loadedUI.initializeLocale,
+          () => loadedUI.initializeTheme(true),
+          loadedUI.initializeMotionPreference,
         ]) {
           // eslint-disable-next-line no-await-in-loop -- Stop and dispose before starting another initializer after invalidation.
           disposers.push(await initialize());
           if (ctx.isInvalid) return;
         }
-        await loadContentStyles();
+        await loadedUI.loadContentStyles();
         await initializeHiding();
         if (ctx.isInvalid) return;
-        panel = createPagePanel(() => {
+        panel = loadedUI.createPagePanel(() => {
           if (!hidingEnabled) throw new Error("Hiding is paused for this site.");
-          startSelectionMode();
+          loadedUI.startSelectionMode();
         }, preview);
         disposers.push(
-          subscribeSelection((active) => {
+          loadedUI.subscribeSelection((active) => {
             if (active && panel?.isOpen) panel.close();
             if (!active) panel?.selectionEnded();
           }),
@@ -134,7 +126,6 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     });
     return panelReady;
   }
-  void preparePanel().catch((error) => console.warn("[Less] panel initialization failed", error));
 
   setupNavigationListener(() => {
     cancelPending();
@@ -144,7 +135,12 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
   });
   void domReady.then(() => {
     if (!ctx.isInvalid)
-      ctx.addEventListener(document, "keydown", handleGlobalKeyDown, { capture: true });
+      ctx.addEventListener(
+        document,
+        "keydown",
+        (event) => handleGlobalKeyDown(event, preparePanel),
+        { capture: true },
+      );
   });
 
   const onPreferenceChanged: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
@@ -153,7 +149,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
   ) => {
     if (area !== "local" || !(hidingKey in changes)) return;
     preferenceRevision++;
-    preview.clear();
+    preview?.clear();
     hidingEnabled = changes[hidingKey].newValue !== false;
     if (hidingEnabled) {
       void domReady
@@ -164,7 +160,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
           if (hidingEnabled && !ctx.isInvalid) watchAndReapplyHiding();
         });
     } else {
-      stopSelectionMode();
+      ui?.stopSelectionMode();
       stopReapplyWatcher();
       invalidateRecordCache();
       document.getElementById("__veil_preload__")?.remove();
@@ -241,16 +237,13 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
               return;
             }
             if (message.type === "TOGGLE_SELECTION") {
-              if (!panel.isOpen && hidingEnabled) {
-                if (selectionActive) stopSelectionMode();
-                else startSelectionMode();
-              }
+              if (!panel.isOpen && hidingEnabled) toggleSelectionMode();
               respond({ ok: true });
               return;
             }
-            if (selectionActive) {
+            if (ui?.selectionActive) {
               panel.close();
-              stopSelectionMode();
+              ui.stopSelectionMode();
             }
             panel.toggle();
             respond({ ok: true });
@@ -278,7 +271,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
     }
 
     if (message.type === "GET_UNDO_COUNT") {
-      sendResponse({ count: getUndoCount() });
+      sendResponse({ count: ui?.getUndoCount() ?? 0 });
       return true;
     }
   };
@@ -311,7 +304,7 @@ async function bootstrap(ctx: ContentScriptContext): Promise<void> {
 }
 
 function onSpaNavigation(): void {
-  preview.clear();
+  preview?.clear();
   invalidateRecordCache();
   if (!hidingEnabled || contentContext.isInvalid) return;
   stopReapplyWatcher();
@@ -320,32 +313,40 @@ function onSpaNavigation(): void {
   });
 }
 
-function handleGlobalKeyDown(event: KeyboardEvent): void {
+function toggleSelectionMode(): void {
+  if (ui?.selectionActive) ui.stopSelectionMode();
+  else ui?.startSelectionMode();
+}
+
+function handleGlobalKeyDown(event: KeyboardEvent, preparePanel: () => Promise<void>): void {
   if (panel?.isOpen) return;
   if (event.shiftKey && event.ctrlKey) {
     if (event.key === "E" && import.meta.env.BROWSER !== "chrome") {
       event.preventDefault();
       if (event.repeat) return;
       if (!hidingEnabled) return;
-      if (selectionActive) stopSelectionMode();
-      else startSelectionMode();
+      void preparePanel()
+        .then(() => {
+          if (hidingEnabled && !panel?.isOpen && !contentContext.isInvalid) toggleSelectionMode();
+        })
+        .catch((error) => console.warn("[Less] panel initialization failed", error));
       return;
     }
     if (event.key === "Z") {
       event.preventDefault();
-      void restoreLastHidden();
+      void ui?.restoreLastHidden();
       return;
     }
   }
 }
 
 async function refreshHiding(retainedIds?: string[]): Promise<void> {
-  preview.clear();
+  preview?.clear();
   stopReapplyWatcher();
   invalidateRecordCache();
   document.getElementById("__veil_preload__")?.remove();
   restoreAllHiddenElements(document);
-  if (retainedIds) reconcileUndoStack(retainedIds);
+  if (retainedIds) ui?.reconcileUndoStack(retainedIds);
   if (hidingEnabled) {
     await applyStoredHiding(true);
     if (hidingEnabled && !contentContext.isInvalid) watchAndReapplyHiding();
